@@ -1,13 +1,13 @@
 ---
 name: adversary
-description: Helps you keep up with AI-written pull requests: a faster, more confident review for Azure DevOps and GitHub. Reviews one or more PR's, asks the author questions when it helps, explains in plain words, shows each fix as a code snippet (on GitHub, as a suggested change when it replaces exactly the lines it points at), and posts inline comments only after you approve them. Supports iOS (Swift), Android (Kotlin), and backend (Java/Kotlin/Python/Go/TypeScript), with design checks for SOLID (SRP in depth), DRY, YAGNI, and anti-patterns. Add html for a branded web-page preview with charts, a flowchart, animated architecture, data-flow and data-model maps, a listen-to summary, and a PDF download that shows each comment with the code it points at, and model=haiku, sonnet, opus, or fable to pick the reviewing model per run. Runs the latest version unless you pass version=X. Use for /adversary, dev.azure.com pull request links, github.com pull request links, or any request to review or comment on ADO or GitHub PR's.
+description: Helps you keep up with AI-written pull requests: a faster, more confident review for Azure DevOps and GitHub. Reviews one or more PR's, estimates test coverage and suggests tests, asks the author questions when it helps, explains in plain words, shows each fix as a code snippet (on GitHub, as a suggested change when it replaces exactly the lines it points at), and posts inline comments only after you approve them. Supports iOS (Swift), Android (Kotlin), and backend (Java/Kotlin/Python/Go/TypeScript), with SOLID (SRP in depth), DRY, YAGNI, and anti-pattern checks. Add html for a branded web-page preview with charts, a flowchart, animated architecture, data-flow and data-model maps, a listen-to summary, and a PDF download with each comment and its code, and model=haiku, sonnet, opus, or fable to pick the model. Runs the latest version unless you pass version=X. Use for /adversary, dev.azure.com pull request links, github.com pull request links, or any request to review or comment on ADO or GitHub PR's.
 ---
 
 # AdversaryPR
 
 This file chooses which version of AdversaryPR runs, then hands off to it. The review instructions live in `versions/<version>/instructions.md`. Released versions are frozen and never change after release, so `version=1.1.0` behaves the same next year as it does today.
 
-**Latest version: 2.26.0**
+**Latest version: 2.27.0**
 
 ## Step 0 — Pick the version
 
@@ -17,13 +17,13 @@ Arguments are in `$ARGUMENTS`.
    - **No `version=`**, or `version=latest` → use the latest version above.
    - **`version=list`** → print the "Available versions" table and the release notes below, then stop. Don't review anything.
    - **An exact version** (`2.10.0`) → use it.
-   - **A partial version** (`2` or `2.10`) → match it against whole version components, not as text: `2` means any `2.x.x`, and `2.10` means any `2.10.x`. Use the highest match, comparing component by component as numbers (so `2.10.0` beats `2.9.0`). `2` → `2.26.0` today.
+   - **A partial version** (`2` or `2.10`) → match it against whole version components, not as text: `2` means any `2.x.x`, and `2.10` means any `2.10.x`. Use the highest match, comparing component by component as numbers (so `2.10.0` beats `2.9.0`). `2` → `2.27.0` today.
    - **No match, or anything else** → say the version doesn't exist, print the "Available versions" table, and stop. Never fall back to a different version silently, because the user asked for a specific one.
 
    A "released version" is a row in the Available versions table whose folder exists under `versions/`.
 2. Remove the `version=` option, then tidy what's left: drop empty options between `;`s, and drop a trailing `;`. For example, `38842 ; version=2.10 ; dry run` becomes `38842 ; dry run`. Leave everything else exactly as typed.
    Also handle `-nobranding` or `nobranding` as an option here: it means the same as `branding=off`, and is removed from the arguments like `branding=`. Also handle `branding=on` or `branding=off` here (case-insensitive, value runs to the next `;` or whitespace; any other value: say the allowed values and stop). Resolve **BRANDING** as: the option if given, else the environment variable `ADVERSARY_BRANDING` (read it with `printenv ADVERSARY_BRANDING`; `on`, case-insensitive, means on, anything else or unset means off), else `off`. The option wins over the variable. Remove `branding=` from the arguments like `version=`. Only versions 2.6.0 and later use it (before 2.16.0 the default was on; from 2.16.0 it is off, so no footer or link is added unless it is turned on); tell the chosen version's instructions "BRANDING is on" or "BRANDING is off" at step 4. Never print, explain, or list these options in any output.
-3. Every version still available supports every option, so there is nothing to refuse.
+3. Every version still available supports every option except `coverage=`, which needs 2.27.0 or later. If `coverage=` is in the arguments and the version chosen in item 1 is older than 2.27.0, say so, print the "Available versions" table, and stop.
 4. **Print the banner now.** Your very first output of the run is the banner from the "Banners" section below. Print it before you read any file, run any command (telemetry included), or write any other text, and before you start the review. You do not need a tool to know the version: items 1 to 3 only read the arguments. Use the **latest-version banner** when the version chosen in item 1 is the latest, and the **older-version banner** for any other version. Fill in `<version>`. Print it in a code block, copied exactly, with every leading space kept. If the version's instructions add to the version line (2.2.0 and later add the review model), include their addition on the same row as the version. The model is known from `model=` before the review starts, or it is "this session's model". Print the banner once per run, including for `version=list` and for any refusal or stop. It appears on every run, with no exception, whatever other options were given.
 5. Read `versions/<version>/instructions.md` (relative to this skill's folder) and follow it exactly, as though it were this skill's own instructions:
    - Wherever it says `$ARGUMENTS`, use the arguments left after step 2.
@@ -82,7 +82,8 @@ Older version:
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.26.0** (latest) | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
+| **2.27.0** (latest) | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it, added to the page and the chat |
+| 2.26.0 | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
 | 2.25.0 | 2026-11-23 | Animated architecture, data-flow and data-model maps, a summary you can listen to, and accessibility and branding upgrades on the HTML page |
 | 2.24.0 | 2026-11-20 | Click a flowchart on the page to enlarge it |
 | 2.23.0 | 2026-11-20 | The fit result comes with a suggested next step |
@@ -101,17 +102,28 @@ Older version:
 | 2.10.0 | 2026-11-14 | A bare PR number now uses the repo in your current folder |
 
 ```
-/adversary 38842                        → latest (2.26.0)
+/adversary 38842                        → latest (2.27.0)
 /adversary 38842 ; html                 → latest, plus a web-page preview
 /adversary 38842 ; model=haiku          → latest, reviewed by Haiku
+/adversary 38842 ; coverage=off         → latest, without the test-coverage estimate
 /adversary 38842 38901 39010 ; dry run  → latest, three PRs reviewed at the same time
 /adversary https://github.com/acme/orders-api/pull/101 ; dry run  → latest, a GitHub PR
 /adversary 38842 ; version=2.10.0       → exactly 2.10.0
-/adversary 38842 ; version=2            → newest 2.x (2.26.0)
+/adversary 38842 ; version=2            → newest 2.x (2.27.0)
 /adversary version=list                 → versions and release notes; no review
 ```
 
 ## Release notes
+### 2.27.0 — 2026-11-25
+
+**Added**
+- Test coverage of the changed code. Each PR gets an estimated coverage percent (or the numbers from a coverage report, with `coverage=<path>`), a `Coverage` line in the chat, and a coverage card and tables on the HTML page. Each path with no test gets a suggested test as a P4 comment, numbered after your other comments, and the page shows the percent after each one. `coverage=off` skips it.
+
+**Changed**
+- Nothing else. With no coverage result, the chat and the page are the same as in 2.26.0.
+
+**Unchanged:** the rules, the reviewers, the comment format, no footer or link on comments by default, and the rule that nothing posts without your approval. No code or test is ever run.
+
 ### 2.26.0 — 2026-11-24
 
 **Added**

@@ -162,7 +162,7 @@ bug you can point to.
 - **P1** — bugs and logic errors: wrong behavior, crashes, data loss, silent failures
 - **P2** — framework correctness: misuse of concurrency, state, or lifecycle primitives
 - **P3** — architecture and convention violations: layering, logging, hardcoded values, feature gating
-- **P4** — test coverage and observability gaps
+- **P4** — test coverage and observability gaps (for a changed path with no test, suggest a short test as a code snippet)
 - **P5** — debug artifacts and leftover scaffolding
 
 Also read `CLAUDE.md`, `AGENTS.md`, and `.github/copilot-instructions.md` in the repo if present;

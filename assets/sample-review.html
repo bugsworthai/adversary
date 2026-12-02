@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>AdversaryPR v2.27.0 preview</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5b6474;--line:#dde1e8;--code:#f0f2f5;
+--add:#e6f6ea;--add-mk:#1f7a3a;--del:#fdecec;--del-mk:#b42318;--target:#fff4c2;--target-edge:#d4a106;
+--p1:#b42318;--p2:#c4560c;--p3:#2f5fb3;--p4:#6b47b8;--p5:#5b6474;--warn-bg:#fff6e0;--warn-fg:#7a4b00;--accent:#2f5fb3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1c2027;--fg:#e4e7ec;
+--muted:#9aa3b2;--line:#323844;--code:#262b33;--add:#173323;--add-mk:#6fd08c;--del:#3a1d1d;--del-mk:#ff8a80;
+--target:#3d3517;--target-edge:#e0b43a;--p1:#ff6b5e;--p2:#ff9d4d;--p3:#7aa7ff;--p4:#b79cff;--p5:#9aa3b2;
+--warn-bg:#3a2f12;--warn-fg:#f5d48a;--accent:#7aa7ff}}
+:root{--cov:#1a7f4b;--covmid:#8a5a00;--covbad:#b42318;--covink:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cov:#4cc38a;--covmid:#e0b43a;--covbad:#ff6b5e;--covink:#10141a}}
+.cov-bar{position:relative;height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:6px 0 8px}
+.cov-bar .now,.cov-bar .gain{position:absolute;top:0;bottom:0;left:0}
+.cov-bar .now{background:var(--fg)}.cov-bar .gain{background:var(--cov);opacity:.4}
+.covstep{margin-left:auto;font-size:13px;font-weight:600;color:var(--cov,#1a7f4b)}
+table.covtable caption{text-align:left;font-weight:600;padding:6px 10px;color:var(--muted)}
+.st{display:inline-block;font-weight:700;font-size:12px;padding:1px 7px;border-radius:10px;color:var(--covink)}
+.st-covered{background:var(--cov)}.st-partial{background:var(--covmid)}.st-missing{background:var(--covbad)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 140px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 4px}
+.meta,.lede{color:var(--muted);margin:4px 0}
+.scorecard{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.sc-card{flex:1 1 280px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sc-card.bad{border-color:var(--warn-fg)}
+.sc-k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sc-v{font-size:20px;margin:2px 0 6px}.sc-v b{font-size:26px}.sc-v .of{color:var(--muted);font-size:14px}
+.meter{display:flex;gap:4px;margin:4px 0 8px}.meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}.meter i.on{background:var(--fg)}
+.sc-next{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+.sc-why{color:var(--muted);font-size:14px}.sc-why .basis{font-style:italic}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+table.index,table.summary{width:100%;border-collapse:collapse;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+table.index th,table.index td,table.summary th,table.summary td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.summary td.num,table.summary th.num{text-align:center}
+.finding{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:16px 0}
+.finding header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pick-wrap{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer}
+.pick{width:18px;height:18px}
+.finding.off{opacity:.55}
+.summary{font-weight:600}
+.sev{display:inline-block;min-width:30px;text-align:center;font-weight:700;font-size:12px;padding:1px 6px;border-radius:4px;color:#fff}
+.sev.p1{background:var(--p1)}.sev.p2{background:var(--p2)}.sev.p3{background:var(--p3)}.sev.p4{background:var(--p4)}.sev.p5{background:var(--p5)}
+.where{color:var(--muted);margin:6px 0 10px;word-break:break-all}
+table.diff{width:100%;border-collapse:collapse;background:var(--code);border-radius:6px;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;table-layout:fixed}
+table.diff td{padding:1px 6px;white-space:pre-wrap;word-break:break-word}
+table.diff td.ln{width:44px;color:var(--muted);text-align:right;user-select:none}
+table.diff td.mk{width:16px;user-select:none}
+tr.add{background:var(--add)}tr.add td.mk{color:var(--add-mk)}
+tr.del{background:var(--del)}tr.del td.mk{color:var(--del-mk)}
+tr.target{background:var(--target);box-shadow:inset 4px 0 0 var(--target-edge)}
+.comment{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:14px 0 6px}
+.comment-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.comment pre{background:var(--code);padding:10px;border-radius:6px;overflow-x:auto}
+.comment code{background:var(--code);padding:1px 4px;border-radius:3px}
+.comment pre code{background:none;padding:0}
+.dl{display:block;white-space:pre}
+.dl.add{background:var(--add)}.dl.del{background:var(--del)}
+.suggest{border:1px solid var(--add-mk);border-radius:6px;margin:8px 0;overflow:hidden}
+.suggest-label{background:var(--add);color:var(--add-mk);font-size:12px;font-weight:600;padding:3px 10px}
+.suggest pre{margin:0;border-radius:0}
+.suggest .dl.add::before{content:"+ ";color:var(--add-mk)}
+.comment blockquote{margin:6px 0;padding-left:10px;border-left:3px solid var(--line);color:var(--muted)}
+.raw summary{cursor:pointer;color:var(--muted);font-size:13px}
+.raw pre{white-space:pre-wrap;word-break:break-word;background:var(--code);padding:10px;border-radius:6px}
+.warn{background:var(--warn-bg);color:var(--warn-fg);padding:6px 10px;border-radius:6px;margin:8px 0}
+.wi{background:var(--warn-bg);color:var(--warn-fg);border-radius:3px;padding:0 2px}
+.empty,.nodiff{color:var(--muted)}
+a{color:var(--accent)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bar-inner{max-width:1000px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar input[type=text]{flex:1 1 260px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bar button{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit}
+.bar .btn{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);text-decoration:none;font:inherit}
+.bar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar .count{color:var(--muted);font-size:13px}
+
+.brand{display:flex;align-items:center;gap:12px;padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px;color:var(--fg)}
+.logo{flex:none;color:var(--fg)}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-name{font-size:20px;font-weight:800;letter-spacing:.01em}
+.brand-ver{font-size:12px;color:var(--muted)}
+.brand-link{margin-left:auto;font-size:13px}
+.brand-foot{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.brand-foot .logo{color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:12px 0 8px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.chart-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
+.stack{display:flex;gap:2px;border-radius:6px;overflow:hidden}
+.stack .seg{flex-basis:0;min-width:42px;padding:6px 4px;border-radius:0;font-size:12.5px;text-align:center;white-space:nowrap}
+.hrow{display:grid;grid-template-columns:minmax(80px,38%) 1fr 26px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.hname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar{background:var(--code);border-radius:4px;height:12px;overflow:hidden}
+.fill{display:block;height:100%;border-radius:4px;min-width:0;padding:0}
+.hnum{color:var(--muted);text-align:right}
+figure.flow{margin:12px 0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--muted)}
+.flow-title{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.flow-scroll{overflow-x:auto;text-align:center}
+.flowsvg{max-width:100%;height:auto;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.flowsvg .node{fill:var(--code);stroke:var(--line);stroke-width:1.4}
+.flowsvg .k-start{fill:var(--accent);stroke:var(--accent)}
+.flowsvg .k-decision{fill:var(--warn-bg);stroke:var(--target-edge)}
+.flowsvg .k-bad{fill:var(--del);stroke:var(--del-mk)}
+.flowsvg .k-ok{fill:var(--add);stroke:var(--add-mk)}
+.flowsvg .k-note{fill:var(--card);stroke:var(--line);stroke-dasharray:4 3}
+.flowsvg .ntext{fill:var(--fg);font-size:12.5px}
+.flowsvg .wmk,.flowsvg .brandmk{fill:var(--fg)}
+.flowsvg .brandt{fill:var(--fg);font-size:12px;font-weight:800}
+.flowsvg .k-start+.ntext{fill:#fff}
+.flowsvg .elabel{fill:var(--muted);font-size:11.5px;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.charts{align-items:start}
+figure.flow{width:fit-content;max-width:100%;min-width:min(100%,380px);position:relative}
+.flow-png{position:absolute;top:8px;right:10px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--muted);font-size:12px;font-family:inherit;cursor:pointer}
+.flowsvg .pin rect{stroke:var(--card);stroke-width:2}
+.flowsvg .pin text{fill:#fff;font-size:10.5px;font-weight:700}
+.flowsvg .pin.p1 rect{fill:var(--p1)}.flowsvg .pin.p2 rect{fill:var(--p2)}.flowsvg .pin.p3 rect{fill:var(--p3)}
+.flowsvg .pin.p4 rect{fill:var(--p4)}.flowsvg .pin.p5 rect,.flowsvg .pin.px rect{fill:var(--p5)}
+.exporting .bar,.exporting .flow-png,.exporting .zoom{display:none}
+figure.flow{cursor:zoom-in}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:24px;cursor:zoom-out}
+.zoom svg{background:var(--card);border-radius:10px;padding:16px;width:min(96vw,1400px);height:auto;flex:none}
+.maps{margin:16px 0}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.mtab{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--muted);cursor:pointer;font:inherit;font-size:13px}
+.mtab[aria-selected=true]{color:#fff;background:var(--accent);border-color:var(--accent)}
+.mstage{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.mstage canvas{display:block;width:100%;height:auto}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mbar button{padding:6px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit;font-size:13px}
+.mbar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.mbar button[disabled]{opacity:.5;cursor:wait}
+.msay{font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.mtext{margin:6px 0;font-size:14px}.mtext summary{cursor:pointer;color:var(--muted)}.mtext li{margin:3px 0}
+.listen{margin:14px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.lbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.lbar button{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit;font-size:13px}
+.lbar .l-play{background:var(--accent);border-color:var(--accent);color:#fff;min-width:78px}
+.lbar label{font-size:13px;color:var(--muted)}.lbar select{font:inherit;font-size:13px;margin-left:4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px}
+.lmsg{color:var(--muted);font-size:12.5px;margin-left:auto}
+.ltext{margin:0 0 6px;line-height:1.7}.ls{cursor:pointer;border-radius:3px;padding:1px 2px}.ls.now{background:var(--target);box-shadow:0 0 0 2px var(--target-edge)}
+.mmsg{color:var(--muted);font-size:12.5px;margin-left:auto}
+.wm{display:none}
+.mprint{display:none}
+.exporting .mbar,.exporting .mtabs,.exporting .mstage,.exporting .lbar{display:none}
+.exporting .mprint{display:block}
+.mprint img{display:block;width:100%;height:auto;margin:8px 0;break-inside:avoid;border-radius:10px}
+@media print{
+.wm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:fixed;left:0;right:0;top:0;bottom:0;z-index:99;pointer-events:none;color:#7a828f;opacity:.09}
+.wm .logo{width:300px;height:auto;color:#7a828f}
+.wm span{font-size:44px;font-weight:800;letter-spacing:.04em}
+.mbar,.mtabs,.mstage,.lbar{display:none}
+.mtext{display:none}
+.mprint{display:block}
+.mprint img{display:block;width:100%;height:auto;margin:8px 0;break-inside:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.covsec{break-inside:avoid}
+.bar,.flow-png,.pick,.zoom{display:none}
+main{padding-bottom:24px;max-width:none}
+.finding,figure.flow,.chart{break-inside:avoid}
+details.raw{display:none}
+}
+</style></head>
+<body><main><p class="meta" style="margin:0 0 14px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px">This is a sample review of a made-up pull request, made by AdversaryPR 2.27.0. Nothing here was posted, and nothing on this page can post. Tick boxes, open the maps, press Play on the summary, and try the keyboard. <a href="https://adversarypr.com">adversarypr.com</a></p>
+<div class="brand"><svg class="logo" width="53" height="40" viewBox="14 10 172 128" role="img" aria-label="AdversaryPR logo"><path d="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z" fill="currentColor"/></svg><div class="brand-text"><span class="brand-name">AdversaryPR</span><span class="brand-ver">v2.27.0</span></div><a class="brand-link" href="https://adversarypr.com" target="_blank" rel="noopener noreferrer">adversarypr.com</a></div>
+<h1>PR 101, 6 findings (GitHub)</h1>
+<div class="charts"><div class="chart"><div class="chart-title">Findings by severity</div><div class="stack"><span class="seg sev p1" style="flex:2" title="P1: 2">P1 &middot; 2</span><span class="seg sev p2" style="flex:1" title="P2: 1">P2 &middot; 1</span><span class="seg sev p4" style="flex:3" title="P4: 3">P4 &middot; 3</span></div></div><div class="chart"><div class="chart-title">Where the findings are</div><div class="hrow"><span class="hname"><code>CheckoutService.kt</code></span><span class="hbar"><span class="fill sev p1" style="width:100%"></span></span><span class="hnum">5</span></div><div class="hrow"><span class="hname"><code>CheckoutServiceTest.kt</code></span><span class="hbar"><span class="fill sev p4" style="width:20%"></span></span><span class="hnum">1</span></div></div></div>
+<p class="lede">Generated 2026-12-02 06:55. Nothing is posted from this page. Untick what you don't want, then copy the reply at the bottom into Claude. Numbers, ranges, <code>all</code>, <code>all except 2 4</code>, or <code>none</code>.</p>
+
+<section class="pr" data-pr="101" id="pr-101">
+<h2>acme/orders-api#101 (101) &middot; Retry failed checkout payments</h2>
+<p class="meta"><code>retry-payments</code> &rarr; <code>main</code> &middot; No repo convention files found</p>
+<div class="scorecard"><div class="sc-card"><div class="sc-k">Impact on the codebase</div><div class="sc-v"><b>3</b><span class="of"> / 5</span> Shared</div><div class="meter" role="img" aria-label="Impact 3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div><div class="sc-why">CheckoutService.pay() is called from the cart screen, the API and the reorder job; It moves real money, so a retry bug has a real cost <span class="basis">(callers checked)</span></div></div><div class="sc-card bad"><div class="sc-k">Fit with main</div><div class="sc-v"><b>Overlaps</b></div><div class="sc-why">3 commits behind main; also changed on main: src/checkout/CheckoutService.kt</div><div class="sc-next"><b>Next step:</b> After the branch is updated, check the shared files again (src/checkout/CheckoutService.kt): the changes there might interact.</div></div><div class="sc-card cov-card"><div class="sc-k">Test coverage of the changed code</div><div class="sc-v"><b>40%</b><span class="of"> &middot; 2 of 5 paths</span></div><div class="cov-bar" role="img" aria-label="Test coverage 40 percent, 100 percent with the suggested tests"><span class="gain" style="width:100%"></span><span class="now" style="width:40%"></span></div><div class="sc-why">Estimated by reading the code and the tests in the diff only. Tests elsewhere in the repo weren&#x27;t checked. No tests were run. The light bar is what the suggested tests would add.</div><div class="sc-next"><b>Next step:</b> Add the 3 suggested tests (#4 to #6) to reach about 100%.</div></div></div>
+<section class="listen" aria-label="Summary of this PR"><div class="chart-title">Summary you can listen to</div><div class="lbar"><button type="button" class="l-play" aria-pressed="false">Play</button><button type="button" class="l-stop">Stop</button><label>Voice <select class="l-voice" aria-label="Voice"></select></label><label>Speed <select class="l-rate"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></label><span class="lmsg" role="status" aria-live="polite"></span></div><p class="lvnote meta" role="status"></p><p class="lnote" hidden>This browser can't read aloud. The summary is written out below.</p><p class="ltext"><span class="ls">PR 101: Retry failed checkout payments.</span> <span class="ls">This change makes checkout try a failed payment again, up to 3 times, with a short wait between tries.</span> <span class="ls">Before, one failed charge ended the checkout.</span> <span class="ls">It touches the code that moves money, and three places call it.</span> <span class="ls">Impact on the codebase: 3 of 5, Shared.</span> <span class="ls">CheckoutService.pay() is called from the cart screen, the API and the reorder job.</span> <span class="ls">It moves real money, so a retry bug has a real cost.</span> <span class="ls">The callers were checked.</span> <span class="ls">Test coverage of the changed code is 40 percent, estimated.</span> <span class="ls">Add the 3 suggested tests (#4 to #6) to reach about 100%.</span> <span class="ls">Fit with main: 3 commits behind main; also changed on main: src/checkout/CheckoutService.kt.</span> <span class="ls">Next step: After the branch is updated, check the shared files again (src/checkout/CheckoutService.kt): the changes there might interact.</span> <span class="ls">6 findings: 2 P1, 1 P2, 3 P4.</span> <span class="ls">Finding 1, P1, CheckoutService.kt line 25: A retry after a timeout can charge the customer twice.</span> <span class="ls">Finding 2, P1, CheckoutService.kt line 27: An email failure after a good charge makes the loop charge again.</span> <span class="ls">Finding 3, P2, CheckoutService.kt line 29: Every exception is retried, even a declined card.</span> <span class="ls">Finding 4, P4, CheckoutServiceTest.kt line 18: The test covers one failure, not the cases that cost money.</span> <span class="ls">Finding 5, P4, CheckoutService.kt line 27: No test that the receipt email is sent.</span> <span class="ls">Finding 6, P4, CheckoutService.kt line 37: No test for the dollar format.</span></p><p class="meta">Uses a voice from your browser or device, and nothing is sent anywhere unless you pick an online voice. Click a sentence to start from it.</p></section>
+<div class="chart-title">How the change works</div><figure class="flow"><div class="flow-title">What happens when a payment fails</div><button type="button" class="flow-png" title="Download this flowchart as an image">Save PNG</button><div class="flow-scroll"><svg class="flowsvg" viewBox="0 0 498 568" width="498" height="568" role="img" aria-label="What happens when a payment fails"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path class="wmk" fill-opacity=".07" transform="translate(94.6 169.1) scale(1.7951) translate(-14 -10)" d="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z"/><path class="brandmk" transform="translate(375.8 7) scale(0.1172) translate(-14 -10)" d="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z"/><text class="brandt" x="486.0" y="19" text-anchor="end">AdversaryPR</text><path class="edge" d="M214.0 82.0 C214.0 101.0 214.0 101.0 214.0 120.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><path class="edge" d="M214.0 174.0 C214.0 193.0 214.0 193.0 214.0 212.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><path class="edge" d="M214.0 266.0 C214.0 285.0 214.0 285.0 214.0 304.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><path class="edge" d="M214.0 380.0 C214.0 399.0 106.0 399.0 106.0 418.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><text class="elabel" x="160.0" y="395.0" text-anchor="middle">yes</text><path class="edge" d="M214.0 380.0 C214.0 399.0 322.0 399.0 322.0 418.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><text class="elabel" x="268.0" y="395.0" text-anchor="middle">no</text><path class="edge" d="M106.0 472.0 C106.0 491.0 214.0 491.0 214.0 510.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><path class="edge" d="M410.0 445.0 C476.0 445.0 476.0 239.0 302.0 239.0" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/><text class="elabel" x="472.0" y="342.0" text-anchor="middle">retry</text><g><rect class="node k-start" x="126.0" y="42.0" width="176" height="40.0" rx="20"/><text class="ntext" text-anchor="middle"><tspan x="214.0" y="67.0">Customer taps Pay</tspan></text></g><g><rect class="node k-step" x="126.0" y="120.0" width="176" height="54.0" rx="8"/><text class="ntext" text-anchor="middle"><tspan x="214.0" y="143.5">CheckoutService.pay()</tspan><tspan x="214.0" y="160.5">starts the loop</tspan></text></g><g><rect class="node k-step" x="126.0" y="212.0" width="176" height="54.0" rx="8"/><text class="ntext" text-anchor="middle"><tspan x="214.0" y="235.5">PaymentClient.charge()</tspan><tspan x="214.0" y="252.5">is called</tspan></text><a href="#f-101-1"><g class="pin p1"><rect x="248.0" y="203.0" width="46" height="18" rx="9"/><text x="271.0" y="216.0" text-anchor="middle">P1 #1</text></g></a></g><g><polygon class="node k-decision" points="214.0,304.0 302.0,342.0 214.0,380.0 126.0,342.0"/><text class="ntext" text-anchor="middle"><tspan x="214.0" y="338.5">Did the charge</tspan><tspan x="214.0" y="355.5">work?</tspan></text><a href="#f-101-4"><g class="pin p4"><rect x="248.0" y="295.0" width="46" height="18" rx="9"/><text x="271.0" y="308.0" text-anchor="middle">P4 #4</text></g></a></g><g><rect class="node k-step" x="18.0" y="418.0" width="176" height="54.0" rx="8"/><text class="ntext" text-anchor="middle"><tspan x="106.0" y="441.5">Send the receipt email,</tspan><tspan x="106.0" y="458.5">inside the same try</tspan></text><a href="#f-101-2"><g class="pin p1"><rect x="140.0" y="409.0" width="46" height="18" rx="9"/><text x="163.0" y="422.0" text-anchor="middle">P1 #2</text></g></a></g><g><rect class="node k-bad" x="234.0" y="418.0" width="176" height="54.0" rx="8"/><text class="ntext" text-anchor="middle"><tspan x="322.0" y="441.5">catch (Exception): wait</tspan><tspan x="322.0" y="458.5">200 ms</tspan></text><a href="#f-101-3"><g class="pin p2"><rect x="356.0" y="409.0" width="46" height="18" rx="9"/><text x="379.0" y="422.0" text-anchor="middle">P2 #3</text></g></a></g><g><rect class="node k-ok" x="126.0" y="510.0" width="176" height="40.0" rx="8"/><text class="ntext" text-anchor="middle"><tspan x="214.0" y="535.0">Receipt shown</tspan></text></g></svg></div></figure>
+<p class="meta">Badges mark the steps where a finding sits. Click one to jump to it.</p>
+<div class="maps"><div class="chart-title">The code in motion</div><div class="mtabs" role="tablist"></div><div class="mstage"><canvas role="img" width="870" height="580"></canvas></div><div class="mbar"><button type="button" class="m-pp">Pause</button><button type="button" class="m-rs">Restart</button><button type="button" class="m-gif primary">Download GIF</button><button type="button" class="m-cpy">Copy GIF</button><button type="button" class="m-png">Copy image</button><label class="msay"><input type="checkbox" class="m-say"> Read steps aloud</label><span class="mmsg" role="status" aria-live="polite"></span></div><p class="meta">Changed parts are marked. Badges show where a finding sits; click one to jump to it. Drawn from the code that was read, and never part of a comment.</p><details class="mtext"><summary>Architecture as text</summary><ol><li>From Cart screen to CheckoutService. The cart screen calls CheckoutService.pay().</li><li>From Orders API to CheckoutService. So does the Orders API.</li><li>From Reorder job to CheckoutService. And the reorder job. Three callers means a bug here reaches all three.</li><li>From CheckoutService to PaymentClient. pay() charges the card. The new loop can call this up to 3 times.</li><li>From CheckoutService to ReceiptMailer. Then it sends the receipt, inside the same try as the charge.</li><li>From CheckoutServiceTest to CheckoutService. The new test covers one failure, not the ones that cost money.</li></ol><p>Marked: CheckoutService: changed in this PR, finding 1 (P1), finding 2 (P1), finding 3 (P2); CheckoutServiceTest: changed in this PR, finding 4 (P4).</p><p>changed in this PR: CheckoutService.kt and its test   ·   impact 3 of 5 (Shared)</p></details><details class="mtext"><summary>Data flow as text</summary><ol><li>From Customer taps Pay to pay() starts loop. 1. A customer taps Pay.</li><li>From pay() starts loop to charge(). 2. pay() starts a loop of up to 3 tries.</li><li>From charge() to Did it work?. 3. The card is charged and the code waits for the answer.</li><li>From Did it work? to Send receipt email. 4. It worked, so the receipt email goes out. A mail error here lands in the catch.</li><li>From Send receipt email to Receipt shown. 5. If the email works, the receipt is returned.</li><li>From Did it work? to catch (Exception). 6. If anything throws, even a declined card, it waits and goes round again.</li><li>From catch (Exception) to charge(). 7. The retry charges the card again. This is where a customer pays twice.</li></ol><p>Marked: pay() starts loop: changed in this PR; charge(): changed in this PR, finding 1 (P1); Did it work?: finding 4 (P4); Send receipt email: changed in this PR, finding 2 (P1); catch (Exception): changed in this PR, finding 3 (P2).</p><p>badges are this review&#x27;s findings, pinned to the step they belong to</p></details><details class="mtext"><summary>Data model as text</summary><ol><li>From Order to charge( ) request. An Order supplies the id and the total for the charge.</li><li>From Retry policy to charge( ) request. The retry loop sends the same request again, up to 3 times.</li><li>From charge( ) request to ChargeResult. The gateway answers with a ChargeResult. With no key, it can&#x27;t tell a repeat from a new charge.</li><li>From ChargeResult to Receipt. The reference becomes the Receipt.</li><li>From Order to Receipt. The Receipt keeps the order id.</li></ol><p>Marked: charge( ) request: changed in this PR, finding 1 (P1); Retry policy: changed in this PR, finding 3 (P2).</p><p>+ new in this PR      ? missing from the request</p></details><script type="application/json" class="mapdata">{"pid":"101","maps":[{"w":870,"h":580,"foot":"changed in this PR: CheckoutService.kt and its test   \u00b7   impact 3 of 5 (Shared)","nodes":[{"id":"cart","t":"Cart screen","s":"UI","rows":[],"x":50,"y":58,"w":150,"h":70,"changed":false,"hot":false,"badges":[]},{"id":"api","t":"Orders API","s":"HTTP","rows":[],"x":50,"y":174,"w":150,"h":70,"changed":false,"hot":false,"badges":[]},{"id":"job","t":"Reorder job","s":"scheduled","rows":[],"x":50,"y":290,"w":150,"h":70,"changed":false,"hot":false,"badges":[]},{"id":"svc","t":"CheckoutService","s":"pay() now loops and retries","rows":[],"x":331,"y":232,"w":217,"h":70,"changed":true,"hot":true,"badges":[["P1",1],["P1",2],["P2",3]]},{"id":"test","t":"CheckoutServiceTest","s":"one failure tested","rows":[],"x":30,"y":406,"w":191,"h":70,"changed":true,"hot":false,"badges":[["P4",4]]},{"id":"pay","t":"PaymentClient","s":"charge(orderId, cents)","rows":[],"x":658,"y":174,"w":182,"h":70,"changed":false,"hot":false,"badges":[]},{"id":"mail","t":"ReceiptMailer","s":"send(email, text)","rows":[],"x":674,"y":290,"w":150,"h":70,"changed":false,"hot":false,"badges":[]}],"edges":[{"a":"cart","b":"svc","p":[[200,93],[207,94],[213,95],[219,98],[224,101],[230,106],[234,111],[239,117],[243,123],[247,130],[251,138],[255,145],[258,153],[262,161],[266,170],[269,178],[273,186],[276,194],[280,201],[284,209],[288,216],[292,222],[297,228],[301,233],[307,238],[312,241],[318,244],[324,245],[331,246]],"lab":"pay(order)","cap":"The cart screen calls CheckoutService.pay().","dash":false},{"a":"api","b":"svc","p":[[200,209],[207,209],[213,210],[219,211],[224,212],[230,213],[234,215],[239,217],[243,219],[247,221],[251,224],[255,226],[258,229],[262,232],[266,234],[269,237],[273,240],[276,243],[280,245],[284,248],[288,250],[292,252],[297,254],[301,256],[307,257],[312,258],[318,259],[324,260],[331,260]],"lab":"pay(order)","cap":"So does the Orders API.","dash":false},{"a":"job","b":"svc","p":[[200,325],[207,325],[213,324],[219,323],[224,322],[230,321],[234,319],[239,317],[243,315],[247,313],[251,310],[255,308],[258,305],[262,302],[266,300],[269,297],[273,294],[276,291],[280,289],[284,286],[288,284],[292,282],[297,280],[301,278],[307,277],[312,276],[318,275],[324,274],[331,274]],"lab":"pay(order)","cap":"And the reorder job. Three callers means a bug here reaches all three.","dash":false},{"a":"svc","b":"pay","p":[[548,255],[554,255],[559,255],[564,254],[569,253],[573,251],[577,250],[581,248],[584,246],[588,244],[591,242],[594,239],[597,237],[600,235],[603,232],[606,230],[609,227],[612,225],[615,223],[618,220],[622,218],[625,216],[629,214],[633,213],[637,212],[642,210],[647,210],[652,209],[658,209]],"lab":"charge()","cap":"pay() charges the card. The new loop can call this up to 3 times.","dash":false},{"a":"svc","b":"mail","p":[[548,279],[555,279],[561,279],[566,280],[572,281],[576,283],[581,284],[585,286],[590,288],[593,290],[597,292],[601,295],[604,297],[608,299],[611,302],[614,304],[618,307],[621,309],[625,311],[629,314],[632,316],[637,318],[641,320],[646,321],[650,322],[656,324],[661,324],[667,325],[674,325]],"lab":"send()","cap":"Then it sends the receipt, inside the same try as the charge.","dash":false},{"a":"test","b":"svc","p":[[221,441],[227,440],[232,439],[237,436],[242,433],[246,428],[250,423],[254,417],[257,411],[261,404],[264,396],[267,389],[270,381],[273,373],[276,364],[279,356],[282,348],[285,340],[288,333],[291,325],[295,318],[298,312],[302,306],[306,301],[310,296],[315,293],[320,290],[325,289],[331,288]],"lab":"calls pay()","cap":"The new test covers one failure, not the ones that cost money.","dash":false}],"key":"architecture","name":"Architecture"},{"w":1350,"h":404,"foot":"badges are this review's findings, pinned to the step they belong to","nodes":[{"id":"a","t":"Customer taps Pay","s":"start","rows":[],"x":30,"y":116,"w":174,"h":70,"changed":false,"hot":false,"badges":[]},{"id":"b","t":"pay() starts loop","s":"new","rows":[],"x":274,"y":116,"w":174,"h":70,"changed":true,"hot":false,"badges":[]},{"id":"c","t":"charge()","s":"waited on","rows":[],"x":518,"y":116,"w":132,"h":70,"changed":true,"hot":true,"badges":[["P1",1]]},{"id":"d","t":"Did it work?","s":"decision","rows":[],"x":720,"y":116,"w":132,"h":70,"changed":false,"hot":false,"badges":[["P4",4]]},{"id":"e","t":"Send receipt email","s":"inside the same try","rows":[],"x":925,"y":58,"w":182,"h":70,"changed":true,"hot":true,"badges":[["P1",2]]},{"id":"f","t":"catch (Exception)","s":"wait 200 ms, then retry","rows":[],"x":922,"y":174,"w":189,"h":70,"changed":true,"hot":true,"badges":[["P2",3]]},{"id":"g","t":"Receipt shown","s":"done","rows":[],"x":1181,"y":116,"w":139,"h":70,"changed":false,"hot":false,"badges":[]}],"edges":[{"a":"a","b":"b","p":[[204,151],[208,151],[211,151],[214,151],[217,151],[220,151],[222,151],[225,151],[227,151],[229,151],[231,151],[233,151],[235,151],[237,151],[239,151],[241,151],[243,151],[245,151],[247,151],[249,151],[251,151],[253,151],[256,151],[258,151],[261,151],[264,151],[267,151],[270,151],[274,151]],"lab":"","cap":"1. A customer taps Pay.","dash":false},{"a":"b","b":"c","p":[[448,151],[452,151],[455,151],[458,151],[461,151],[464,151],[466,151],[469,151],[471,151],[473,151],[475,151],[477,151],[479,151],[481,151],[483,151],[485,151],[487,151],[489,151],[491,151],[493,151],[495,151],[497,151],[500,151],[502,151],[505,151],[508,151],[511,151],[514,151],[518,151]],"lab":"","cap":"2. pay() starts a loop of up to 3 tries.","dash":false},{"a":"c","b":"d","p":[[650,151],[654,151],[657,151],[660,151],[663,151],[666,151],[668,151],[671,151],[673,151],[675,151],[677,151],[679,151],[681,151],[683,151],[685,151],[687,151],[689,151],[691,151],[693,151],[695,151],[697,151],[699,151],[702,151],[704,151],[707,151],[710,151],[713,151],[716,151],[720,151]],"lab":"","cap":"3. The card is charged and the code waits for the answer.","dash":false},{"a":"d","b":"e","p":[[852,139],[856,139],[859,139],[863,138],[866,137],[868,135],[871,134],[874,132],[876,130],[878,128],[880,126],[883,123],[885,121],[887,119],[888,116],[890,114],[892,111],[894,109],[897,107],[899,104],[901,102],[903,100],[906,98],[909,97],[911,96],[914,94],[918,94],[921,93],[925,93]],"lab":"yes","cap":"4. It worked, so the receipt email goes out. A mail error here lands in the catch.","dash":false},{"a":"e","b":"g","p":[[1107,93],[1111,93],[1114,94],[1118,95],[1121,96],[1124,98],[1126,100],[1129,102],[1131,104],[1134,107],[1136,110],[1138,113],[1140,116],[1142,119],[1144,122],[1146,125],[1148,128],[1150,131],[1152,134],[1154,137],[1157,140],[1159,142],[1162,144],[1164,146],[1167,148],[1170,149],[1174,150],[1177,151],[1181,151]],"lab":"returns","cap":"5. If the email works, the receipt is returned.","dash":false},{"a":"d","b":"f","p":[[852,163],[856,163],[859,163],[862,164],[865,165],[868,167],[870,168],[873,170],[875,172],[877,174],[879,176],[881,179],[883,181],[885,183],[887,186],[889,188],[891,191],[893,193],[895,195],[897,198],[899,200],[901,202],[904,204],[906,205],[909,206],[912,208],[915,208],[918,209],[922,209]],"lab":"no","cap":"6. If anything throws, even a declined card, it waits and goes round again.","dash":false},{"a":"f","b":"c","p":[[1026,244],[1025,250],[1020,255],[1013,260],[1003,264],[990,268],[975,272],[959,275],[941,277],[921,279],[900,280],[879,281],[856,281],[833,280],[810,279],[787,277],[764,274],[742,271],[720,267],[699,263],[680,257],[662,251],[645,244],[630,236],[618,228],[608,219],[600,209],[596,198],[594,186]],"lab":"retry: charges again","cap":"7. The retry charges the card again. This is where a customer pays twice.","dash":true}],"key":"dataflow","name":"Data flow"},{"w":1069,"h":460,"foot":"+ new in this PR      ? missing from the request","nodes":[{"id":"order","t":"Order","s":"","rows":["id","email","totalCents"],"x":57,"y":58,"w":150,"h":126,"changed":false,"hot":false,"badges":[]},{"id":"req","t":"charge( ) request","s":"","rows":["orderId","totalCents","? idempotencyKey","not sent on retries"],"x":345,"y":134,"w":174,"h":146,"changed":true,"hot":true,"badges":[["P1",1]]},{"id":"res","t":"ChargeResult","s":"","rows":["reference","status"],"x":629,"y":154,"w":150,"h":106,"changed":false,"hot":false,"badges":[]},{"id":"rec","t":"Receipt","s":"","rows":["orderId","reference"],"x":889,"y":154,"w":150,"h":106,"changed":false,"hot":false,"badges":[]},{"id":"pol","t":"Retry policy","s":"","rows":["+ MAX_ATTEMPTS = 3","+ RETRY_DELAY_MS = 200","+ retries any Exception"],"x":30,"y":230,"w":205,"h":126,"changed":true,"hot":true,"badges":[["P2",3]]}],"edges":[{"a":"order","b":"req","p":[[207,100],[214,100],[221,101],[227,103],[233,105],[238,107],[243,110],[248,113],[252,116],[257,120],[261,124],[265,128],[269,133],[272,137],[276,141],[280,146],[283,150],[287,154],[291,159],[295,163],[300,166],[304,170],[309,173],[314,176],[319,178],[325,180],[331,181],[338,182],[345,183]],"lab":"id, total","cap":"An Order supplies the id and the total for the charge.","dash":false},{"a":"pol","b":"req","p":[[235,293],[241,293],[246,292],[251,291],[256,290],[260,288],[264,286],[268,283],[271,281],[275,278],[278,275],[281,272],[284,269],[287,265],[290,262],[293,259],[296,256],[299,252],[302,249],[305,246],[309,244],[312,241],[316,239],[320,237],[324,235],[329,233],[334,232],[339,232],[345,231]],"lab":"up to 3 times","cap":"The retry loop sends the same request again, up to 3 times.","dash":true},{"a":"req","b":"res","p":[[519,207],[525,207],[530,207],[535,207],[540,207],[544,207],[548,207],[552,207],[555,207],[559,207],[562,207],[565,207],[568,207],[571,207],[574,207],[577,207],[580,207],[583,207],[586,207],[589,207],[593,207],[596,207],[600,207],[604,207],[608,207],[613,207],[618,207],[623,207],[629,207]],"lab":"gateway","cap":"The gateway answers with a ChargeResult. With no key, it can't tell a repeat from a new charge.","dash":false},{"a":"res","b":"rec","p":[[779,207],[785,207],[790,207],[795,208],[800,208],[804,208],[808,209],[812,210],[815,211],[819,211],[822,212],[825,213],[828,214],[831,215],[834,216],[837,217],[840,218],[843,219],[846,220],[849,220],[853,221],[856,222],[860,223],[864,223],[868,224],[873,224],[878,224],[883,225],[889,225]],"lab":"reference","cap":"The reference becomes the Receipt.","dash":false},{"a":"order","b":"rec","p":[[207,142],[216,138],[229,134],[245,131],[263,128],[284,126],[308,123],[333,121],[361,120],[389,119],[420,118],[451,118],[483,118],[515,118],[548,119],[581,121],[613,123],[645,125],[676,128],[707,132],[735,136],[763,141],[788,146],[812,152],[833,158],[851,165],[867,172],[880,181],[889,189]],"lab":"orderId","cap":"The Receipt keeps the order id.","dash":false}],"key":"datamodel","name":"Data model"}]}</script></div>
+<table class="index"><thead><tr><th>#</th><th>Sev</th><th>File</th><th>Line</th><th>Summary</th></tr></thead><tbody><tr><td><a href="#f-101-1">1</a></td><td><span class="sev p1">P1</span></td><td><code>CheckoutService.kt</code></td><td>25</td><td>A retry after a timeout can charge the customer twice</td></tr><tr><td><a href="#f-101-2">2</a></td><td><span class="sev p1">P1</span></td><td><code>CheckoutService.kt</code></td><td>27</td><td>An email failure after a good charge makes the loop charge again</td></tr><tr><td><a href="#f-101-3">3</a></td><td><span class="sev p2">P2</span></td><td><code>CheckoutService.kt</code></td><td>29</td><td>Every exception is retried, even a declined card</td></tr><tr><td><a href="#f-101-4">4</a></td><td><span class="sev p4">P4</span></td><td><code>CheckoutServiceTest.kt</code></td><td>18</td><td>The test covers one failure, not the cases that cost money</td></tr><tr><td><a href="#f-101-5">5</a></td><td><span class="sev p4">P4</span></td><td><code>CheckoutService.kt</code></td><td>27</td><td>No test that the receipt email is sent</td></tr><tr><td><a href="#f-101-6">6</a></td><td><span class="sev p4">P4</span></td><td><code>CheckoutService.kt</code></td><td>37</td><td>No test for the dollar format</td></tr></tbody></table>
+<article class="finding" id="f-101-1"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="1" checked> <span class="ref">#1</span></label><span class="sev p1">P1</span><span class="summary">A retry after a timeout can charge the customer twice</span></header><p class="where"><code>src/checkout/CheckoutService.kt</code> line 25 &middot; JVM P1</p><table class="diff"><tr class="add"><td class="ln"></td><td class="ln">21</td><td class="mk">+</td><td class="src">    fun pay(order: Order): Receipt {</td></tr><tr class="add"><td class="ln"></td><td class="ln">22</td><td class="mk">+</td><td class="src">        var attempt = 0</td></tr><tr class="add"><td class="ln"></td><td class="ln">23</td><td class="mk">+</td><td class="src">        while (true) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">24</td><td class="mk">+</td><td class="src">            try {</td></tr><tr class="add target"><td class="ln"></td><td class="ln">25</td><td class="mk">+</td><td class="src">                val result = payments.charge(order.id, order.totalCents)</td></tr><tr class="add"><td class="ln"></td><td class="ln">26</td><td class="mk">+</td><td class="src">                val receipt = Receipt(order.id, result.reference)</td></tr><tr class="add"><td class="ln"></td><td class="ln">27</td><td class="mk">+</td><td class="src">                mailer.send(order.email, &quot;Receipt ${receipt.reference}: ${format(order.totalCents)}&quot;)</td></tr><tr class="add"><td class="ln"></td><td class="ln">28</td><td class="mk">+</td><td class="src">                return receipt</td></tr><tr class="add"><td class="ln"></td><td class="ln">29</td><td class="mk">+</td><td class="src">            } catch (e: Exception) {</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>A retry after a timeout can charge the customer twice</strong></p>
+<p><code>payments.charge(order.id, order.totalCents)</code> is inside the retry loop. Say the first call reaches the bank, but the reply times out. The loop then sends a second charge, and the customer pays twice. Does <code>PaymentClient</code> accept an idempotency key? That would let the bank ignore the repeat.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code class="lang-kotlin">val key = &quot;charge-${order.id}&quot;
+val result = payments.charge(order.id, order.totalCents, idempotencyKey = key)</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**A retry after a timeout can charge the customer twice**
+
+`payments.charge(order.id, order.totalCents)` is inside the retry loop. Say the first call reaches the bank, but the reply times out. The loop then sends a second charge, and the customer pays twice. Does `PaymentClient` accept an idempotency key? That would let the bank ignore the repeat.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```kotlin
+val key = &quot;charge-${order.id}&quot;
+val result = payments.charge(order.id, order.totalCents, idempotencyKey = key)
+```</pre></details></article>
+<article class="finding" id="f-101-2"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="2" checked> <span class="ref">#2</span></label><span class="sev p1">P1</span><span class="summary">An email failure after a good charge makes the loop charge again</span></header><p class="where"><code>src/checkout/CheckoutService.kt</code> line 27 &middot; JVM P1</p><table class="diff"><tr class="add"><td class="ln"></td><td class="ln">23</td><td class="mk">+</td><td class="src">        while (true) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">24</td><td class="mk">+</td><td class="src">            try {</td></tr><tr class="add"><td class="ln"></td><td class="ln">25</td><td class="mk">+</td><td class="src">                val result = payments.charge(order.id, order.totalCents)</td></tr><tr class="add"><td class="ln"></td><td class="ln">26</td><td class="mk">+</td><td class="src">                val receipt = Receipt(order.id, result.reference)</td></tr><tr class="add target"><td class="ln"></td><td class="ln">27</td><td class="mk">+</td><td class="src">                mailer.send(order.email, &quot;Receipt ${receipt.reference}: ${format(order.totalCents)}&quot;)</td></tr><tr class="add"><td class="ln"></td><td class="ln">28</td><td class="mk">+</td><td class="src">                return receipt</td></tr><tr class="add"><td class="ln"></td><td class="ln">29</td><td class="mk">+</td><td class="src">            } catch (e: Exception) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">30</td><td class="mk">+</td><td class="src">                attempt++</td></tr><tr class="add"><td class="ln"></td><td class="ln">31</td><td class="mk">+</td><td class="src">                if (attempt &gt;= MAX_ATTEMPTS) throw e</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>An email failure after a good charge makes the loop charge again</strong></p>
+<p><code>mailer.send(...)</code> is inside the same <code>try</code>. If the charge works and the email throws, the <code>catch</code> counts it as a failed payment. The loop then charges the customer again. You could move the email out of the retry, after the charge has worked.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code class="lang-kotlin">val receipt = chargeWithRetry(order)
+mailer.send(order.email, &quot;Receipt ${receipt.reference}&quot;)
+return receipt</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**An email failure after a good charge makes the loop charge again**
+
+`mailer.send(...)` is inside the same `try`. If the charge works and the email throws, the `catch` counts it as a failed payment. The loop then charges the customer again. You could move the email out of the retry, after the charge has worked.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```kotlin
+val receipt = chargeWithRetry(order)
+mailer.send(order.email, &quot;Receipt ${receipt.reference}&quot;)
+return receipt
+```</pre></details></article>
+<article class="finding" id="f-101-3"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="3" checked> <span class="ref">#3</span></label><span class="sev p2">P2</span><span class="summary">Every exception is retried, even a declined card</span></header><p class="where"><code>src/checkout/CheckoutService.kt</code> line 29 &middot; JVM P1</p><table class="diff"><tr class="add"><td class="ln"></td><td class="ln">25</td><td class="mk">+</td><td class="src">                val result = payments.charge(order.id, order.totalCents)</td></tr><tr class="add"><td class="ln"></td><td class="ln">26</td><td class="mk">+</td><td class="src">                val receipt = Receipt(order.id, result.reference)</td></tr><tr class="add"><td class="ln"></td><td class="ln">27</td><td class="mk">+</td><td class="src">                mailer.send(order.email, &quot;Receipt ${receipt.reference}: ${format(order.totalCents)}&quot;)</td></tr><tr class="add"><td class="ln"></td><td class="ln">28</td><td class="mk">+</td><td class="src">                return receipt</td></tr><tr class="add target"><td class="ln"></td><td class="ln">29</td><td class="mk">+</td><td class="src">            } catch (e: Exception) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">30</td><td class="mk">+</td><td class="src">                attempt++</td></tr><tr class="add"><td class="ln"></td><td class="ln">31</td><td class="mk">+</td><td class="src">                if (attempt &gt;= MAX_ATTEMPTS) throw e</td></tr><tr class="add"><td class="ln"></td><td class="ln">32</td><td class="mk">+</td><td class="src">                Thread.sleep(RETRY_DELAY_MS)</td></tr><tr class="add"><td class="ln"></td><td class="ln">33</td><td class="mk">+</td><td class="src">            }</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>Every exception is retried, even a declined card</strong></p>
+<p><code>catch (e: Exception)</code> treats a declined card like a network blip. The customer waits through three tries and gets the same decline each time. You could retry only the errors that can pass on a second try, such as timeouts.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code class="lang-kotlin">} catch (e: PaymentTimeoutException) {</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**Every exception is retried, even a declined card**
+
+`catch (e: Exception)` treats a declined card like a network blip. The customer waits through three tries and gets the same decline each time. You could retry only the errors that can pass on a second try, such as timeouts.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```kotlin
+} catch (e: PaymentTimeoutException) {
+```</pre></details></article>
+<article class="finding" id="f-101-4"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="4" checked> <span class="ref">#4</span></label><span class="sev p4">P4</span><span class="summary">The test covers one failure, not the cases that cost money</span><span class="covstep" title="Estimated coverage after this test and the ones before it">coverage 40% &rarr; 60%</span></header><p class="where"><code>src/checkout/CheckoutServiceTest.kt</code> line 18 &middot; JVM P1</p><table class="diff"><tr class="ctx"><td class="ln">14</td><td class="ln">14</td><td class="mk"></td><td class="src">        assertEquals(&quot;r-1&quot;, service.pay(order).reference)</td></tr><tr class="ctx"><td class="ln">15</td><td class="ln">15</td><td class="mk"></td><td class="src">    }</td></tr><tr class="add"><td class="ln"></td><td class="ln">16</td><td class="mk">+</td><td class="src">&nbsp;</td></tr><tr class="add"><td class="ln"></td><td class="ln">17</td><td class="mk">+</td><td class="src">    @Test</td></tr><tr class="add target"><td class="ln"></td><td class="ln">18</td><td class="mk">+</td><td class="src">    fun `pay retries once after a failure`() {</td></tr><tr class="add"><td class="ln"></td><td class="ln">19</td><td class="mk">+</td><td class="src">        payments.failTimes = 1</td></tr><tr class="add"><td class="ln"></td><td class="ln">20</td><td class="mk">+</td><td class="src">        assertEquals(&quot;r-1&quot;, service.pay(order).reference)</td></tr><tr class="add"><td class="ln"></td><td class="ln">21</td><td class="mk">+</td><td class="src">        assertEquals(2, payments.calls)</td></tr><tr class="add"><td class="ln"></td><td class="ln">22</td><td class="mk">+</td><td class="src">    }</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>The test covers one failure, not the cases that cost money</strong></p>
+<p>The new test fails once, then works. Nothing checks what happens when every try fails, when the card is declined, or when the email fails after a good charge. You could add these cases.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code>1. All three tries fail: pay() throws, and charge was called 3 times.
+2. Card declined: pay() throws after 1 call.
+3. Email fails after a good charge: charge was called once.</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**The test covers one failure, not the cases that cost money**
+
+The new test fails once, then works. Nothing checks what happens when every try fails, when the card is declined, or when the email fails after a good charge. You could add these cases.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```
+1. All three tries fail: pay() throws, and charge was called 3 times.
+2. Card declined: pay() throws after 1 call.
+3. Email fails after a good charge: charge was called once.
+```</pre></details></article>
+<article class="finding" id="f-101-5"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="5" checked> <span class="ref">#5</span></label><span class="sev p4">P4</span><span class="summary">No test that the receipt email is sent</span><span class="covstep" title="Estimated coverage after this test and the ones before it">coverage 60% &rarr; 80%</span></header><p class="where"><code>src/checkout/CheckoutService.kt</code> line 27 &middot; Coverage</p><table class="diff"><tr class="add"><td class="ln"></td><td class="ln">23</td><td class="mk">+</td><td class="src">        while (true) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">24</td><td class="mk">+</td><td class="src">            try {</td></tr><tr class="add"><td class="ln"></td><td class="ln">25</td><td class="mk">+</td><td class="src">                val result = payments.charge(order.id, order.totalCents)</td></tr><tr class="add"><td class="ln"></td><td class="ln">26</td><td class="mk">+</td><td class="src">                val receipt = Receipt(order.id, result.reference)</td></tr><tr class="add target"><td class="ln"></td><td class="ln">27</td><td class="mk">+</td><td class="src">                mailer.send(order.email, &quot;Receipt ${receipt.reference}: ${format(order.totalCents)}&quot;)</td></tr><tr class="add"><td class="ln"></td><td class="ln">28</td><td class="mk">+</td><td class="src">                return receipt</td></tr><tr class="add"><td class="ln"></td><td class="ln">29</td><td class="mk">+</td><td class="src">            } catch (e: Exception) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">30</td><td class="mk">+</td><td class="src">                attempt++</td></tr><tr class="add"><td class="ln"></td><td class="ln">31</td><td class="mk">+</td><td class="src">                if (attempt &gt;= MAX_ATTEMPTS) throw e</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>No test that the receipt email goes out</strong></p>
+<p><code>pay()</code> sends the receipt on line 27, but no test checks it. If that line moves or is dropped in a later change, a customer pays and gets no receipt.</p>
+<p>You could add this to <code>CheckoutServiceTest</code>.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code class="lang-kotlin">@Test
+fun `pay emails the receipt after a good charge`() {
+    service.pay(order)
+    assertEquals(1, mailer.sent.size)
+    assertEquals(order.email, mailer.sent.single().to)
+}</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**No test that the receipt email goes out**
+
+`pay()` sends the receipt on line 27, but no test checks it. If that line moves or is dropped in a later change, a customer pays and gets no receipt.
+
+You could add this to `CheckoutServiceTest`.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```kotlin
+@Test
+fun `pay emails the receipt after a good charge`() {
+    service.pay(order)
+    assertEquals(1, mailer.sent.size)
+    assertEquals(order.email, mailer.sent.single().to)
+}
+```</pre></details></article>
+<article class="finding" id="f-101-6"><header><label class="pick-wrap"><input type="checkbox" class="pick" data-n="6" checked> <span class="ref">#6</span></label><span class="sev p4">P4</span><span class="summary">No test for the dollar format</span><span class="covstep" title="Estimated coverage after this test and the ones before it">coverage 80% &rarr; 100%</span></header><p class="where"><code>src/checkout/CheckoutService.kt</code> line 37 &middot; Coverage</p><table class="diff"><tr class="add"><td class="ln"></td><td class="ln">33</td><td class="mk">+</td><td class="src">            }</td></tr><tr class="add"><td class="ln"></td><td class="ln">34</td><td class="mk">+</td><td class="src">        }</td></tr><tr class="add"><td class="ln"></td><td class="ln">35</td><td class="mk">+</td><td class="src">    }</td></tr><tr class="add"><td class="ln"></td><td class="ln">36</td><td class="mk">+</td><td class="src">&nbsp;</td></tr><tr class="add target"><td class="ln"></td><td class="ln">37</td><td class="mk">+</td><td class="src">    private fun format(cents: Int): String = &quot;$%d.%02d&quot;.format(cents / 100, cents % 100)</td></tr><tr class="add"><td class="ln"></td><td class="ln">38</td><td class="mk">+</td><td class="src">&nbsp;</td></tr><tr class="add"><td class="ln"></td><td class="ln">39</td><td class="mk">+</td><td class="src">    companion object {</td></tr><tr class="add"><td class="ln"></td><td class="ln">40</td><td class="mk">+</td><td class="src">        const val MAX_ATTEMPTS = 3</td></tr><tr class="add"><td class="ln"></td><td class="ln">41</td><td class="mk">+</td><td class="src">        const val RETRY_DELAY_MS = 200L</td></tr></table><div class="comment"><div class="comment-label">Comment, as GitHub will show it</div><p><strong>No test for the dollar format</strong></p>
+<p><code>format()</code> (line 37) turns cents into dollars for the receipt. Nothing tests a total like 1205 cents, where the cents part has a leading zero.</p>
+<p>You could add this to <code>CheckoutServiceTest</code>. It's a private function, so the test checks the text in the email.</p>
+<p>Please take a look at the suggested fix below, unless this was intentional.</p>
+<pre><code class="lang-kotlin">@Test
+fun `receipt shows cents with a leading zero`() {
+    service.pay(order.copy(totalCents = 1205))
+    assertTrue(mailer.sent.single().body.contains(&quot;$12.05&quot;))
+}</code></pre></div><details class="raw"><summary>Exact text that will be posted</summary><pre>**No test for the dollar format**
+
+`format()` (line 37) turns cents into dollars for the receipt. Nothing tests a total like 1205 cents, where the cents part has a leading zero.
+
+You could add this to `CheckoutServiceTest`. It&#x27;s a private function, so the test checks the text in the email.
+
+Please take a look at the suggested fix below, unless this was intentional.
+
+```kotlin
+@Test
+fun `receipt shows cents with a leading zero`() {
+    service.pay(order.copy(totalCents = 1205))
+    assertTrue(mailer.sent.single().body.contains(&quot;$12.05&quot;))
+}
+```</pre></details></article>
+<section class="covsec" id="cov-101" aria-labelledby="cov-h-101"><h3 id="cov-h-101" class="chart-title">Test coverage, path by path</h3>
+<p class="meta">Estimated by reading the code and the tests in the diff only. Tests elsewhere in the repo weren&#x27;t checked. No tests were run.</p>
+<table class="index covtable"><caption>Coverage by file</caption><thead><tr><th scope="col">File</th><th scope="col">Paths covered</th><th scope="col">Estimated</th><th scope="col">Still missing</th></tr></thead><tbody><tr><td><code>CheckoutService.kt</code></td><td>2 of 5</td><td>40%</td><td>pay() fails every try and gives up after 3; pay() emails the receipt after a good charge; format() shows cents as dollars</td></tr></tbody></table>
+<table class="index covtable"><caption>Every path, and the test that reaches it</caption><thead><tr><th scope="col">#</th><th scope="col">Path</th><th scope="col">Status</th><th scope="col">Test</th></tr></thead><tbody><tr><td>1</td><td>pay() works on the first try</td><td><span class="st st-covered">covered</span></td><td><code>CheckoutServiceTest.pay returns a receipt</code></td></tr><tr><td>2</td><td>pay() fails once, then works</td><td><span class="st st-covered">covered</span></td><td><code>CheckoutServiceTest.pay retries once after a failure</code></td></tr><tr><td>3</td><td>pay() fails every try and gives up after 3</td><td><span class="st st-missing">missing</span></td><td>none found &rarr; <a href="#f-101-4">suggested test #4</a></td></tr><tr><td>4</td><td>pay() emails the receipt after a good charge</td><td><span class="st st-missing">missing</span></td><td>none found &rarr; <a href="#f-101-5">suggested test #5</a></td></tr><tr><td>5</td><td>format() shows cents as dollars</td><td><span class="st st-missing">missing</span></td><td>none found &rarr; <a href="#f-101-6">suggested test #6</a></td></tr></tbody></table>
+<details><summary>Not counted (2)</summary><ul><li>Tests elsewhere in the repo weren&#x27;t checked, because this run has no local clone.</li><li>MAX_ATTEMPTS and RETRY_DELAY_MS (constants, no behavior)</li></ul></details>
+</section>
+<details><summary>Considered and dropped (2)</summary><ul><li>Thread.sleep blocks the calling thread: fine for a 200 ms pause in this service.</li><li>MAX_ATTEMPTS and RETRY_DELAY_MS are named constants, so no magic-number comment.</li></ul></details>
+</section>
+<footer class="brand-foot"><svg class="logo" width="26" height="20" viewBox="14 10 172 128" role="img" aria-label="AdversaryPR logo"><path d="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z" fill="currentColor"/></svg><span>Reviewed with <strong>AdversaryPR</strong> v2.27.0 &middot; <a href="https://adversarypr.com" target="_blank" rel="noopener noreferrer">adversarypr.com</a></span></footer>
+</main>
+<div class="wm" aria-hidden="true"><svg class="logo" width="322" height="240" viewBox="14 10 172 128" role="img" aria-label="AdversaryPR logo"><path d="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z" fill="currentColor"/></svg><span>AdversaryPR</span></div>
+<div class="bar"><div class="bar-inner">
+<span class="count" id="count"></span>
+<input type="text" id="reply" readonly aria-label="Reply to type into Claude">
+<button id="copy" class="primary">Copy reply</button>
+<button id="all">Select all</button><button id="none">Select none</button>
+<button id="pdf" title="Opens the print dialog; choose Save as PDF">Save as PDF</button>
+</div></div>
+<script>
+(function(){
+  var sections=[].slice.call(document.querySelectorAll('section.pr'));
+  var multi=sections.length>1;
+  var out=document.getElementById('reply'), count=document.getElementById('count');
+  function ranges(ns){
+    var parts=[],i=0;
+    while(i<ns.length){var j=i;while(j+1<ns.length&&ns[j+1]===ns[j]+1)j++;
+      parts.push(j-i>=2?ns[i]+'-'+ns[j]:(j>i?ns[i]+' '+ns[j]:''+ns[i]));i=j+1;}
+    return parts.join(' ');
+  }
+  function update(){
+    var per=[],picked=0,total=0;
+    sections.forEach(function(s){
+      var boxes=[].slice.call(s.querySelectorAll('input.pick'));
+      if(!boxes.length)return;
+      var sel=[],off=[];
+      boxes.forEach(function(b){var n=+b.dataset.n;(b.checked?sel:off).push(n);
+        b.closest('.finding').classList.toggle('off',!b.checked);});
+      sel.sort(function(a,b){return a-b});off.sort(function(a,b){return a-b});
+      per.push({id:s.dataset.pr,sel:sel,off:off});picked+=sel.length;total+=boxes.length;
+    });
+    var reply;
+    if(!total||!picked)reply='none';
+    else if(picked===total)reply='all';
+    else if(!multi){var p=per[0],a=ranges(p.sel),b='all except '+p.off.join(' ');reply=a.length<=b.length?a:b;}
+    else{
+      var byPr=per.filter(function(p){return p.sel.length}).map(function(p){
+        return p.id+': '+(p.off.length?ranges(p.sel):'all');}).join(' ; ');
+      var offs=[];per.forEach(function(p){p.off.forEach(function(n){offs.push(p.id+'#'+n)})});
+      var exc='all except '+offs.join(' ');
+      reply=exc.length<byPr.length?exc:byPr;
+    }
+    out.value=reply;
+    count.textContent=picked+' of '+total+' selected';
+  }
+  document.addEventListener('change',function(e){if(e.target.classList.contains('pick'))update();});
+  function setAll(v){[].slice.call(document.querySelectorAll('input.pick')).forEach(function(b){b.checked=v});update();}
+  document.getElementById('all').onclick=function(){setAll(true)};
+  document.getElementById('none').onclick=function(){setAll(false)};
+  document.getElementById('copy').onclick=function(){
+    var btn=this;function done(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy reply'},1500);}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(out.value).then(done,function(){out.select();document.execCommand('copy');done();});}
+    else{out.select();document.execCommand('copy');done();}
+  };
+  update();
+  document.documentElement.setAttribute('data-h',document.documentElement.scrollHeight);
+  if(location.hash==='#export')document.documentElement.classList.add('exporting');
+  var pdf=document.getElementById('pdf');
+  if(pdf&&pdf.tagName==='BUTTON')pdf.onclick=function(){window.print()};
+  function toPng(svg,done){
+    var clone=svg.cloneNode(true),a=svg.querySelectorAll('*'),b=clone.querySelectorAll('*'),
+      keys=['fill','stroke','stroke-width','stroke-dasharray','font-size','font-weight','font-family'];
+    for(var i=0;i<a.length;i++){var cs=getComputedStyle(a[i]);
+      keys.forEach(function(k){b[i].style.setProperty(k,cs.getPropertyValue(k))});}
+    clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    var w=+svg.getAttribute('width'),h=+svg.getAttribute('height');
+    var img=new Image();
+    img.onload=function(){var c=document.createElement('canvas');c.width=w*2;c.height=h*2;
+      var x=c.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor;x.fillRect(0,0,c.width,c.height);
+      x.drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/png'));};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  }
+  var zoomEl=null;
+  function closeZoom(){if(zoomEl){zoomEl.remove();zoomEl=null;}}
+  [].slice.call(document.querySelectorAll('figure.flow')).forEach(function(fig){
+    fig.setAttribute('tabindex','0');fig.setAttribute('role','button');
+    fig.setAttribute('title','Click to enlarge');fig.setAttribute('aria-label','Flowchart. Click to enlarge');
+    function open(){
+      var svg=fig.querySelector('svg');if(!svg)return;closeZoom();
+      var d=document.createElement('div');d.className='zoom';d.setAttribute('role','dialog');d.setAttribute('aria-label','Enlarged flowchart. Click or press Escape to close.');
+      var c=svg.cloneNode(true);c.removeAttribute('width');c.removeAttribute('height');
+      d.appendChild(c);d.onclick=function(e){if(!e.target.closest('a'))closeZoom();};
+      document.body.appendChild(d);zoomEl=d;
+    }
+    fig.addEventListener('click',function(e){if(e.target.closest('a,button'))return;open();});
+    fig.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeZoom();});
+  window.__adversary={png:toPng};
+  [].slice.call(document.querySelectorAll('.flow-png')).forEach(function(btn,i){
+    btn.onclick=function(){toPng(btn.parentNode.querySelector('svg'),function(url){
+      var l=document.createElement('a');l.href=url;l.download='adversarypr-flowchart-'+(i+1)+'.png';
+      document.body.appendChild(l);l.click();l.remove();});};
+  });
+})();
+</script>
+<script>window.__ADV_LOGO="M108.428 12C118.596 12.0001 127.97 17.4985 132.933 26.374L173.817 99.502C181.084 112.5 164.777 125.803 153.504 116.072C148.696 111.922 141.625 111.748 136.618 115.656L120.801 128.004C114.177 133.175 106.604 135.268 99.3145 134.887C91.7178 135.524 83.7496 133.484 76.8193 128.073L61.002 115.726C55.9951 111.817 48.9235 111.991 44.1152 116.142C32.8427 125.871 16.5361 112.57 23.8027 99.5723L64.6875 26.4443C69.6498 17.5688 79.0238 12.0695 89.1924 12.0693H96.7764C97.2681 12.0693 97.7578 12.0819 98.2441 12.1035C99.1013 12.0355 99.9681 12 100.843 12H108.428ZM74.9297 62.3467C75.01 62.356 86.5677 63.7004 89.2334 68.4424C91.9051 73.1949 99.3173 119.413 99.3359 119.529C99.3482 119.468 108.888 71.875 110.503 68.4424C112.114 65.0179 123.674 62.3627 123.743 62.3467H74.9297Z";
+/* Tiny GIF89a encoder (no dependencies). frames: array of Uint8Array palette indices. */
+(function (root) {
+  function medianCut(samples, n) {
+    var boxes = [samples];
+    while (boxes.length < n) {
+      var bi = -1, best = 0;
+      for (var i = 0; i < boxes.length; i++) if (boxes[i].length > best && boxes[i].length > 1) { best = boxes[i].length; bi = i; }
+      if (bi < 0) break;
+      var b = boxes[bi], mn = [255, 255, 255], mx = [0, 0, 0];
+      b.forEach(function (p) { for (var c = 0; c < 3; c++) { if (p[c] < mn[c]) mn[c] = p[c]; if (p[c] > mx[c]) mx[c] = p[c]; } });
+      var ch = 0, rg = -1;
+      for (var c = 0; c < 3; c++) if (mx[c] - mn[c] > rg) { rg = mx[c] - mn[c]; ch = c; }
+      b.sort(function (x, y) { return x[ch] - y[ch]; });
+      var h = b.length >> 1;
+      boxes.splice(bi, 1, b.slice(0, h), b.slice(h));
+    }
+    return boxes.map(function (b) {
+      var s = [0, 0, 0]; b.forEach(function (p) { s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; });
+      return [Math.round(s[0] / b.length), Math.round(s[1] / b.length), Math.round(s[2] / b.length)];
+    });
+  }
+  function makePalette(imageDatas) {
+    var samples = [], seen = {};
+    imageDatas.forEach(function (d) {
+      var px = d.data;
+      for (var i = 0; i < px.length; i += 4 * 7) {
+        var k = (px[i] >> 3) << 10 | (px[i + 1] >> 3) << 5 | (px[i + 2] >> 3);
+        seen[k] = (seen[k] || 0) + 1;
+        if (seen[k] <= 40) samples.push([px[i], px[i + 1], px[i + 2]]);
+      }
+    });
+    var pal = medianCut(samples, 256);
+    while (pal.length < 256) pal.push([0, 0, 0]);
+    return pal;
+  }
+  function indexFrame(data, pal, cache) {
+    var px = data.data, out = new Uint8Array(px.length >> 2);
+    for (var i = 0, j = 0; i < px.length; i += 4, j++) {
+      var r = px[i], g = px[i + 1], b = px[i + 2], key = r << 16 | g << 8 | b, v = cache[key];
+      if (v === undefined) {
+        var bd = 1e9, bk = 0;
+        for (var k = 0; k < 256; k++) { var dr = pal[k][0] - r, dg = pal[k][1] - g, db = pal[k][2] - b, d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; bk = k; } }
+        cache[key] = v = bk;
+      }
+      out[j] = v;
+    }
+    return out;
+  }
+  function lzw(idx, out) {
+    var minCode = 8, clear = 256, eoi = 257, size = 9, next = 258, dict = new Map(), cur = 0, curBits = 0, block = [];
+    function flush() { if (block.length) { out.push(block.length); for (var i = 0; i < block.length; i++) out.push(block[i]); block = []; } }
+    function emit(code, sz) { cur |= code << curBits; curBits += sz; while (curBits >= 8) { block.push(cur & 255); cur >>= 8; curBits -= 8; if (block.length === 255) flush(); } }
+    out.push(minCode);
+    emit(clear, size);
+    var prefix = idx[0];
+    for (var i = 1; i < idx.length; i++) {
+      var k = idx[i], key = prefix << 8 | k, hit = dict.get(key);
+      if (hit !== undefined) { prefix = hit; continue; }
+      emit(prefix, size);
+      if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; }
+      else { emit(clear, size); dict.clear(); next = 258; size = 9; }
+      prefix = k;
+    }
+    emit(prefix, size);
+    if (next >= (1 << size) && size < 12) size++;
+    emit(eoi, size);
+    if (curBits > 0) block.push(cur & 255);
+    flush();
+    out.push(0);
+  }
+  function encode(imageDatas, w, h, delayCs) {
+    var pal = makePalette(imageDatas), cache = {}, out = [];
+    function w16(v) { out.push(v & 255, v >> 8 & 255); }
+    "GIF89a".split("").forEach(function (c) { out.push(c.charCodeAt(0)); });
+    w16(w); w16(h); out.push(0xF7, 0, 0);
+    pal.forEach(function (c) { out.push(c[0], c[1], c[2]); });
+    out.push(0x21, 0xFF, 11); "NETSCAPE2.0".split("").forEach(function (c) { out.push(c.charCodeAt(0)); }); out.push(3, 1, 0, 0, 0);
+    var prev = null;
+    imageDatas.forEach(function (d) {
+      var idx = indexFrame(d, pal, cache), x0 = 0, y0 = 0, bw = w, bh = h, sub = idx;
+      if (prev) {
+        var minx = w, miny = h, maxx = -1, maxy = -1;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (idx[y * w + x] !== prev[y * w + x]) { if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
+        if (maxx < 0) { minx = miny = maxx = maxy = 0; }
+        x0 = minx; y0 = miny; bw = maxx - minx + 1; bh = maxy - miny + 1;
+        sub = new Uint8Array(bw * bh);
+        for (var yy = 0; yy < bh; yy++) for (var xx = 0; xx < bw; xx++) sub[yy * bw + xx] = idx[(y0 + yy) * w + x0 + xx];
+      }
+      prev = idx;
+      out.push(0x21, 0xF9, 4, 0x04); w16(delayCs); out.push(0, 0);
+      out.push(0x2C); w16(x0); w16(y0); w16(bw); w16(bh); out.push(0);
+      lzw(sub, out);
+    });
+    out.push(0x3B);
+    return new Uint8Array(out);
+  }
+  root.GifEncoder = { encode: encode };
+  if (typeof module !== "undefined") module.exports = root.GifEncoder;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* Animated code maps for the review page: architecture, data flow, data model.
+   Draws the maps that render_preview.py lays out, one step at a time, and saves them as a GIF.
+   Needs gif.js (GifEncoder) loaded before it. No network, no dependencies. */
+(function () {
+  // Colors come from the page's own CSS variables, the same ones the flowchart uses, so the browser's
+  // light or dark mode applies to the maps too.
+  var T = {};
+  function readTheme() {
+    var cs = getComputedStyle(document.documentElement);
+    function v(n, d) { return (cs.getPropertyValue(n) || "").trim() || d; }
+    T = { bg: v("--bg", "#f6f7f9"), card: v("--card", "#fff"), fg: v("--fg", "#1d2330"), muted: v("--muted", "#5b6474"), line: v("--line", "#dde1e8"),
+      code: v("--code", "#f0f2f5"), accent: v("--accent", "#2f5fb3"), del: v("--del", "#fdecec"), delmk: v("--del-mk", "#b42318"), addmk: v("--add-mk", "#1f7a3a"),
+      p: { P1: v("--p1", "#b42318"), P2: v("--p2", "#c4560c"), P3: v("--p3", "#2f5fb3"), P4: v("--p4", "#6b47b8"), P5: v("--p5", "#5b6474") } };
+  }
+  function rgb(c) {
+    c = String(c).trim(); var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);
+    if (m) { var h = m[1]; if (h.length === 3) h = h.replace(/./g, "$&$&"); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+    m = /rgba?\(([^)]+)\)/.exec(c); if (m) { var q = m[1].split(","); return [+q[0], +q[1], +q[2]]; }
+    return [128, 128, 128];
+  }
+  function al(c, a) { var q = rgb(c); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; }
+  readTheme();
+  var LOGO = null; try { LOGO = window.__ADV_LOGO ? new Path2D(window.__ADV_LOGO) : null; } catch (e) {}
+  // The AdversaryPR helmet, drawn from its own path (viewBox 14 10 172 128), h pixels tall.
+  function logo(c, x, y, h, color) { if (!LOGO) return; var k = h / 128; c.save(); c.translate(x, y); c.scale(k, k); c.translate(-14, -10); c.fillStyle = color; c.fill(LOGO); c.restore(); }
+  var MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+  var SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+  var STEP = 1.3, HOLD = 1.2;
+
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function plen(p) { var L = 0, s = []; for (var i = 1; i < p.length; i++) { var d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); s.push(d); L += d; } return { L: L, s: s }; }
+  function at(p, f) { var m = plen(p), d = f * m.L; for (var i = 0; i < m.s.length; i++) { if (d <= m.s[i] || i === m.s.length - 1) { var u = m.s[i] ? Math.min(1, d / m.s[i]) : 0; return [p[i][0] + (p[i + 1][0] - p[i][0]) * u, p[i][1] + (p[i + 1][1] - p[i][1]) * u]; } d -= m.s[i]; } return p[0]; }
+  function trail(c, p, f1, color, w) {
+    var m = plen(p), b = f1 * m.L, d = 0; c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(p[0][0], p[0][1]);
+    for (var i = 0; i < m.s.length; i++) { var s0 = d; d += m.s[i]; if (s0 >= b) break; var u = Math.min(1, (b - s0) / m.s[i]); c.lineTo(p[i][0] + (p[i + 1][0] - p[i][0]) * u, p[i][1] + (p[i + 1][1] - p[i][1]) * u); }
+    c.stroke();
+  }
+  function arrow(c, p, color) { var n = p.length, a = p[n - 3] || p[n - 2], b = p[n - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]); c.fillStyle = color; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[0] - 9 * Math.cos(ang - .45), b[1] - 9 * Math.sin(ang - .45)); c.lineTo(b[0] - 9 * Math.cos(ang + .45), b[1] - 9 * Math.sin(ang + .45)); c.closePath(); c.fill(); }
+  function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || "left"; c.textBaseline = "alphabetic"; c.fillText(s, x, y); }
+  function fit(c, s, px, weight, family, maxW) { while (px > 9) { c.font = weight + " " + px + "px " + family; if (c.measureText(s).width <= maxW) break; px -= .5; } return weight + " " + px + "px " + family; }
+
+  function drawNode(c, n, lit, rev, t, hits, pid) {
+    var on = lit > .02, edge = n.hot ? T.delmk : (n.changed ? T.accent : T.line);
+    c.save();
+    if (on) { c.shadowColor = al(T.accent, .5 * lit); c.shadowBlur = 20 * lit; }
+    rr(c, n.x, n.y, n.w, n.h, 12); c.fillStyle = n.hot ? T.del : T.code; c.fill(); c.restore();
+    rr(c, n.x, n.y, n.w, n.h, 12); c.lineWidth = n.changed || n.hot ? 1.6 + lit : 1.2 + lit;
+    c.strokeStyle = on ? T.accent : edge; c.stroke();
+    if (n.rows && n.rows.length) {
+      text(c, n.t, n.x + 14, n.y + 26, fit(c, n.t, 14, "700", MONO, n.w - 28), T.fg);
+      if (n.s) text(c, n.s, n.x + 14, n.y + 42, fit(c, n.s, 11.5, "400", MONO, n.w - 28), T.muted);
+      var top = n.s ? 50 : 36;
+      c.fillStyle = al(T.muted, .25); c.fillRect(n.x + 1, n.y + top, n.w - 2, 1);
+      for (var i = 0; i < n.rows.length; i++) {
+        var a = Math.min(1, Math.max(0, rev * n.rows.length - i)); if (a <= 0) continue;
+        var r = n.rows[i], ch = r.charAt(0), y = n.y + top + 22 + i * 20, col = ch === "?" ? T.delmk : (ch === "+" ? T.addmk : T.fg);
+        text(c, r, n.x + 14, y, fit(c, r, 12.5, "400", MONO, n.w - 28), al(col, ch === "?" || ch === "+" ? a : a * .85));
+      }
+    } else {
+      var cy = n.y + n.h / 2;
+      text(c, n.t, n.x + n.w / 2, n.s ? cy - 2 : cy + 5, fit(c, n.t, 14, "600", SANS, n.w - 24), T.fg, "center");
+      if (n.s) text(c, n.s, n.x + n.w / 2, cy + 18, fit(c, n.s, 11.5, "400", MONO, n.w - 24), T.muted, "center");
+    }
+    if (n.changed) { c.font = "700 9px " + MONO; var cw = c.measureText("CHANGED").width + 12; c.fillStyle = T.card; rr(c, n.x + n.w - cw - 10, n.y - 8, cw, 16, 8); c.fill(); c.lineWidth = 1; c.strokeStyle = T.accent; c.stroke(); text(c, "CHANGED", n.x + n.w - cw / 2 - 10, n.y + 3.5, "700 9px " + MONO, T.accent, "center"); }
+    if (n.badges) {
+      var bx = n.x + n.w - 10;
+      for (var q = n.badges.length - 1; q >= 0; q--) {
+        var sv = n.badges[q][0], num = n.badges[q][1], lab = sv + " #" + num; c.font = "700 10.5px " + MONO;
+        var bw = c.measureText(lab).width + 14, cx, cyb = n.y + n.h;
+        bx -= bw; cx = bx + bw / 2;
+        c.save(); c.translate(cx, cyb); c.fillStyle = T.p[sv] || T.p.P5; rr(c, -bw / 2, -10, bw, 20, 10); c.fill(); c.lineWidth = 2; c.strokeStyle = T.card; c.stroke();
+        text(c, lab, 0, 4, "700 10.5px " + MONO, "#fff", "center"); c.restore();
+        if (hits) hits.push({ x: bx, y: cyb - 10, w: bw, h: 20, href: "#f-" + pid + "-" + num });
+        bx -= 6;
+      }
+    }
+  }
+
+  function total(m) { return m.edges.length * STEP + HOLD; }
+
+  function render(c, m, t, scale, hits, pid) {
+    var W = m.w, H = m.h, steps = m.edges.length, tt = t % total(m);
+    var s = Math.min(steps, Math.floor(tt / STEP)), fr = s < steps ? (tt - s * STEP) / STEP : 1, hold = tt >= steps * STEP;
+    c.setTransform(scale, 0, 0, scale, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = T.card; c.fillRect(0, 0, W, H);
+    c.fillStyle = al(T.muted, .16); for (var gx = 20; gx < W; gx += 40) for (var gy = 20; gy < H - 70; gy += 40) c.fillRect(gx, gy, 1.5, 1.5);
+    if (LOGO) { var wh = Math.min(H * .62, 280); logo(c, (W - wh * 172 / 128) / 2, (H - 70 - wh) / 2 + 6, wh, al(T.fg, .055)); }
+    if (hits) hits.length = 0;
+    var lit = {}, rev = {}, first = {};
+    m.nodes.forEach(function (n) { lit[n.id] = 0; rev[n.id] = 1; });
+    m.edges.forEach(function (e, i) { [e.a, e.b].forEach(function (k, j) { if (!(k in first)) first[k] = [i, j]; }); });
+    m.nodes.forEach(function (n) {
+      if (!n.rows || !n.rows.length || !(n.id in first)) return;
+      var f0 = first[n.id], i0 = f0[0];
+      rev[n.id] = hold || s > i0 ? 1 : (s < i0 ? 0 : (f0[1] === 0 ? 1 : Math.max(0, (fr - .5) * 2)));
+    });
+    if (!hold) { var e0 = m.edges[s]; [e0.a, e0.b].forEach(function (k, j) { lit[k] = j === 0 ? Math.min(1, fr * 3) : Math.max(0, Math.min(1, (fr - .7) * 3.3)); }); }
+    m.edges.forEach(function (e, i) {
+      var done = i < s || hold, now = i === s && !hold, hue = e.dash ? T.delmk : T.accent;
+      c.save(); c.lineCap = "round"; c.lineJoin = "round"; if (e.dash) c.setLineDash([6, 6]);
+      c.strokeStyle = al(T.muted, done || now ? .55 : .35); c.lineWidth = 1.5;
+      c.beginPath(); e.p.forEach(function (q, j) { j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke();
+      if (done) trail(c, e.p, 1, al(hue, .7), 2);
+      if (now) trail(c, e.p, fr, hue, 2.6);
+      c.setLineDash([]); arrow(c, e.p, now ? hue : done ? al(hue, .75) : al(T.muted, .55)); c.restore();
+      if (e.lab && plen(e.p).L >= 70 && (done || now)) {
+        var mid = at(e.p, .5); c.font = "11px " + MONO; var w = c.measureText(e.lab).width + 14;
+        c.fillStyle = T.card; rr(c, mid[0] - w / 2, mid[1] - 9, w, 18, 9); c.fill(); c.strokeStyle = T.line; c.lineWidth = 1; c.stroke();
+        text(c, e.lab, mid[0], mid[1] + 4, "11px " + MONO, now ? T.fg : T.muted, "center");
+      }
+    });
+    m.nodes.forEach(function (n) { drawNode(c, n, lit[n.id], rev[n.id], t, hits, pid); });
+    if (!hold) { var e = m.edges[s], p = at(e.p, Math.min(1, fr * 1.05)), hue = e.dash ? T.delmk : T.accent; c.save(); c.shadowColor = al(hue, .8); c.shadowBlur = 12; c.fillStyle = hue; c.beginPath(); c.arc(p[0], p[1], 6.5, 0, 6.283); c.fill(); c.restore(); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.4, 0, 6.283); c.fill(); }
+    var cap = hold ? "Every step shown. Starting again." : m.edges[s].cap, dotsW = steps * 14 + 10;
+    c.fillStyle = T.code; rr(c, 20, H - 52, W - 40, 38, 10); c.fill(); c.strokeStyle = T.line; c.lineWidth = 1; c.stroke();
+    for (var i = 0; i < steps; i++) { c.fillStyle = (i < s || hold) ? al(T.accent, .7) : (i === s ? T.accent : al(T.muted, .35)); c.beginPath(); c.arc(W - 40 - (steps - 1 - i) * 14, H - 33, i === s && !hold ? 4.5 : 3.2, 0, 6.283); c.fill(); }
+    text(c, cap, 38, H - 28, fit(c, cap, 14, "400", SANS, W - 76 - dotsW), T.fg);
+    c.font = "800 15px " + SANS; var nw = c.measureText("AdversaryPR").width;
+    text(c, "AdversaryPR", W - 22, 31, "800 15px " + SANS, T.fg, "right");
+    logo(c, W - 22 - nw - 10 - 22 * 172 / 128, 12, 22, T.fg);
+    if (m.foot) text(c, m.foot, W / 2, H - 62, fit(c, m.foot, 11, "400", MONO, W - 60), T.muted, "center");
+  }
+
+  function makeGif(m, say) {
+    return new Promise(function (res) {
+      var FPS = 15, n = Math.round(total(m) * FPS), sc = Math.min(1, 960 / m.w), gw = Math.round(m.w * sc), gh = Math.round(m.h * sc);
+      var off = document.createElement("canvas"); off.width = gw; off.height = gh; var oc = off.getContext("2d"), datas = [], i = 0;
+      (function next() {
+        var k = 0; while (k < 6 && i < n) { render(oc, m, i / FPS, sc, null, ""); datas.push(oc.getImageData(0, 0, gw, gh)); i++; k++; }
+        say("Drawing frames " + i + "/" + n);
+        if (i < n) setTimeout(next, 0);
+        else setTimeout(function () { say("Encoding"); setTimeout(function () { res(new Blob([GifEncoder.encode(datas, gw, gh, Math.round(100 / FPS))], { type: "image/gif" })); }, 20); }, 0);
+      })();
+    });
+  }
+
+  var players = [], reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), exporting = location.hash === "#export", still = exporting || location.hash === "#still";
+
+  function init(box) {
+    var data = JSON.parse(box.querySelector(".mapdata").textContent), maps = data.maps, pid = data.pid;
+    var cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), tabs = box.querySelector(".mtabs"), msg = box.querySelector(".mmsg"), pp = box.querySelector(".m-pp");
+    var P = { box: box, cur: 0, t0: performance.now(), paused: reduce || still, pausedAt: 1e6, visible: true, hits: [], pid: pid, maps: maps, cv: cv, ctx: ctx };
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    function say(s) { msg.textContent = s; }
+    function size() { var m = maps[P.cur]; cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); cv.setAttribute("aria-label", m.name + " map, " + m.edges.length + " steps. A text version is below."); }
+    function now() { return P.paused ? (P.pausedAt >= 1e5 ? total(maps[P.cur]) - .05 : P.pausedAt) : (performance.now() - P.t0) / 1000; }
+    P.draw = function () { render(ctx, maps[P.cur], now(), dpr, P.hits, pid); };
+    var sayBox = box.querySelector(".m-say"), lastStep = -1, synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance) { sayBox.parentNode.hidden = true; sayBox = null; }
+    function narrate() {
+      if (!sayBox || !sayBox.checked || P.paused) return;
+      var m = maps[P.cur], step = Math.floor((now() % total(m)) / STEP);
+      if (step === lastStep) return; lastStep = step;
+      if (step >= m.edges.length) return;
+      synth.cancel(); var u = new SpeechSynthesisUtterance(m.edges[step].cap); u.lang = document.documentElement.lang || "en"; var vo = window.__adversaryVoice && window.__adversaryVoice(); if (vo) { u.voice = vo; u.lang = vo.lang; } synth.speak(u);
+    }
+    if (sayBox) sayBox.onchange = function () { lastStep = -1; if (!sayBox.checked) synth.cancel(); };
+    P.tick = function () { P.draw(); narrate(); };
+    function sel(i) { lastStep = -1; if (synth) synth.cancel(); P.cur = i; P.t0 = performance.now(); if (!P.paused) P.pausedAt = 0; else P.pausedAt = 1e6; size(); [].forEach.call(tabs.children, function (b, j) { b.setAttribute("aria-selected", j === i); }); P.draw(); }
+    maps.forEach(function (m, i) { var b = document.createElement("button"); b.type = "button"; b.className = "mtab"; b.setAttribute("role", "tab"); b.textContent = m.name; b.onclick = function () { sel(i); }; tabs.appendChild(b); });
+    function label() { pp.textContent = P.paused ? "Play" : "Pause"; }
+    pp.onclick = function () { if (P.paused) { P.t0 = performance.now() - (P.pausedAt >= 1e5 ? 0 : P.pausedAt) * 1000; P.paused = false; } else { P.pausedAt = now(); P.paused = true; } label(); };
+    box.querySelector(".m-rs").onclick = function () { lastStep = -1; P.t0 = performance.now(); P.paused = false; label(); };
+    function busy(on) { [].forEach.call(box.querySelectorAll(".m-gif,.m-cpy"), function (b) { b.disabled = on; }); }
+    function dl(blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "adversarypr-pr" + pid + "-" + maps[P.cur].key + ".gif"; document.body.appendChild(a); a.click(); a.remove(); }
+    box.querySelector(".m-gif").onclick = function () { busy(true); makeGif(maps[P.cur], say).then(function (b) { dl(b); say("Saved " + Math.round(b.size / 1024) + " KB"); busy(false); }); };
+    box.querySelector(".m-cpy").onclick = function () {
+      busy(true); makeGif(maps[P.cur], say).then(function (b) {
+        function ok() { say("Copied the GIF"); busy(false); } function no() { dl(b); say("This browser can't copy a GIF, so it was saved instead."); busy(false); }
+        try { navigator.clipboard.write([new ClipboardItem({ "image/gif": b })]).then(ok, no); } catch (e) { no(); }
+      });
+    };
+    box.querySelector(".m-png").onclick = function () {
+      P.draw(); cv.toBlob(function (b) { try { navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(function () { say("Copied this frame"); }, function () { say("Copy was blocked"); }); } catch (e) { say("Copying isn't supported here"); } });
+    };
+    function pos(e) { var r = cv.getBoundingClientRect(), m = maps[P.cur]; return [(e.clientX - r.left) * m.w / r.width, (e.clientY - r.top) * m.h / r.height]; }
+    function hit(e) { var q = pos(e); for (var i = 0; i < P.hits.length; i++) { var h = P.hits[i]; if (q[0] >= h.x && q[0] <= h.x + h.w && q[1] >= h.y && q[1] <= h.y + h.h) return h; } return null; }
+    cv.addEventListener("mousemove", function (e) { cv.style.cursor = hit(e) ? "pointer" : "default"; });
+    cv.addEventListener("click", function (e) { var h = hit(e); if (h && document.querySelector(h.href)) location.hash = h.href; });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { P.visible = es[0].isIntersecting; }).observe(cv);
+    label(); sel(0); players.push(P);
+  }
+
+  function buildPrint() {
+    players.forEach(function (P) {
+      if (P.box.querySelector(".mprint")) return;
+      var d = document.createElement("div"); d.className = "mprint";
+      P.maps.forEach(function (m) {
+        var off = document.createElement("canvas"), sc = 1.5; off.width = Math.round(m.w * sc); off.height = Math.round(m.h * sc);
+        render(off.getContext("2d"), m, total(m) - .05, sc, null, ""); var img = document.createElement("img"); img.src = off.toDataURL("image/png"); img.alt = m.name + " map"; d.appendChild(img);
+      });
+      P.box.appendChild(d);
+    });
+  }
+  function dropPrint() { [].forEach.call(document.querySelectorAll(".mprint"), function (d) { d.remove(); }); }
+
+  function start() {
+    [].forEach.call(document.querySelectorAll(".maps"), init);
+    if (!players.length) return;
+    (function loop() { if (!document.hidden) players.forEach(function (P) { if (P.visible && !P.paused) P.tick(); }); requestAnimationFrame(loop); })();
+    if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); (mq.addEventListener ? mq.addEventListener("change", readTheme) : mq.addListener(readTheme)); }
+    window.addEventListener("beforeprint", function () { readTheme(); buildPrint(); }); window.addEventListener("afterprint", dropPrint);
+    if (exporting) buildPrint();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+/* Reads a PR's summary aloud, one sentence at a time, with the browser's own speech (no network,
+   nothing leaves the page). Play, Pause, Stop and a speed setting. The text stays on the page. */
+(function () {
+  var synth = window.speechSynthesis, active = null, chosen = "", KEY = "adversarypr-voice";
+  var NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;
+  try { chosen = localStorage.getItem(KEY) || ""; } catch (e) {}
+  function lang() { return (document.documentElement.lang || "en").slice(0, 2).toLowerCase(); }
+  // Natural-sounding voices usually say so in their name; the plainer built-in ones come last.
+  function score(v) {
+    var n = v.name || "", sc = 0;
+    if (/premium|enhanced|neural|natural/i.test(n)) sc += 4;
+    if (/^(Samantha|Ava|Allison|Zoe|Serena|Daniel|Karen|Moira|Tessa|Aria|Jenny|Guy|Libby|Ryan|Sonia)\b/i.test(n)) sc += 2;
+    if (v.localService) sc += 1;
+    return sc;
+  }
+  function voices() {
+    var all = synth ? synth.getVoices() : [];
+    return all.filter(function (v) { return (v.lang || "").slice(0, 2).toLowerCase() === lang() && !NOVELTY.test(v.name); })
+      .map(function (v, i) { return { v: v, i: i, s: score(v) }; })
+      .sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (x) { return x.v; });
+  }
+  // Only a voice that runs on this device is picked for you. An online voice sends the text to its
+  // provider, so it is used only if you choose it.
+  function pick() {
+    var list = voices(), mine = list.filter(function (v) { return v.name === chosen; })[0];
+    return mine || list.filter(function (v) { return v.localService; })[0] || null;
+  }
+  window.__adversaryVoice = pick;
+  function init(box) {
+    var spans = [].slice.call(box.querySelectorAll(".ls")), bar = box.querySelector(".lbar"), note = box.querySelector(".lnote");
+    if (!synth || !window.SpeechSynthesisUtterance) { bar.hidden = true; note.hidden = false; return; }
+    var sel = box.querySelector(".l-voice"), vnote = box.querySelector(".lvnote");
+    function fill() {
+      var list = voices(); if (!list.length) { sel.parentNode.hidden = true; return; }
+      var cur = pick(), loc = list.filter(function (v) { return v.localService; }), net = list.filter(function (v) { return !v.localService; });
+      function opts(arr, label) { return arr.length ? '<optgroup label="' + label + '">' + arr.map(function (v) { return '<option value="' + v.name.replace(/"/g, "&quot;") + '">' + v.name.replace(/</g, "&lt;") + "</option>"; }).join("") + "</optgroup>" : ""; }
+      sel.innerHTML = opts(loc, "On this device") + opts(net, "Online (sends the text to the voice provider)");
+      if (cur) sel.value = cur.name; note2();
+    }
+    function note2() { var v = pick(); vnote.textContent = v && !v.localService ? "This voice is online: the text is sent to its provider." : ""; }
+    sel.onchange = function () { chosen = sel.value; try { localStorage.setItem(KEY, chosen); } catch (e) {} [].forEach.call(document.querySelectorAll(".l-voice"), function (o) { o.value = chosen; }); note2(); if (playing) { halt(false); playing = true; label(); say(i); } };
+    fill(); if (synth.addEventListener) synth.addEventListener("voiceschanged", fill); else synth.onvoiceschanged = fill;
+    var play = box.querySelector(".l-play"), stop = box.querySelector(".l-stop"), rate = box.querySelector(".l-rate"), msg = box.querySelector(".lmsg");
+    var i = 0, playing = false, gen = 0, me = { stop: function () { halt(true); } };
+    function mark(k) { spans.forEach(function (s, j) { s.classList.toggle("now", j === k); }); if (k >= 0 && spans[k].scrollIntoView && !box.contains(document.activeElement)) { /* keep the page where it is */ } }
+    function label() { play.textContent = playing ? "Pause" : (i > 0 ? "Resume" : "Play"); play.setAttribute("aria-pressed", playing); }
+    function halt(reset) { gen++; playing = false; synth.cancel(); if (reset) { i = 0; mark(-1); msg.textContent = ""; } label(); }
+    function say(k) {
+      if (k >= spans.length) { halt(true); msg.textContent = "Finished"; return; }
+      i = k; mark(k); msg.textContent = "Sentence " + (k + 1) + " of " + spans.length;
+      var my = gen, u = new SpeechSynthesisUtterance(spans[k].textContent); u.rate = +rate.value || 1; u.lang = document.documentElement.lang || "en"; var vo = pick(); if (vo) { u.voice = vo; u.lang = vo.lang; }
+      u.onend = function () { if (playing && my === gen) say(k + 1); };
+      u.onerror = function () { if (my === gen && playing) { halt(false); msg.textContent = "Speech stopped"; } };
+      synth.speak(u);
+    }
+    play.onclick = function () {
+      if (playing) { halt(false); msg.textContent = "Paused"; return; }
+      if (active && active !== me) active.stop();
+      active = me; synth.cancel(); gen++; playing = true; label(); say(i);
+    };
+    stop.onclick = function () { halt(true); };
+    spans.forEach(function (s, k) { s.addEventListener("click", function () { if (active && active !== me) active.stop(); active = me; synth.cancel(); gen++; playing = true; label(); say(k); }); });
+    label();
+  }
+  function start() {
+    [].forEach.call(document.querySelectorAll(".listen"), init);
+    window.addEventListener("pagehide", function () { if (synth) synth.cancel(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+</body></html>

@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>Latest version <strong>2.26.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
+  <sub>Latest version <strong>2.27.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
 </p>
 
 <p align="center">
@@ -150,6 +150,29 @@ Add `html` to a run (`/adversary 38842 ; html`) and the review opens as a web pa
 - **Placement checks.** It flags a comment whose line isn't in the diff before anything is posted.
 - **Safe.** It loads nothing from the network and can't post.
 
+## Test coverage, and a page everyone can use
+
+Every review now estimates how much of the changed code your tests reach. AdversaryPR lists each path through the change (each function, branch and error case), looks for a test that reaches it, and shows the percent on the scorecard and in a `Coverage` line in the chat. For each path with no test it suggests a short test as a normal P4 comment, numbered after your other comments, and the page shows the percent after each one, so you can see the way to about 100%.
+
+It is an estimate from reading the code and the tests. No code or test is ever run. Use `coverage=path/to/lcov.info` (lcov, JaCoCo, Cobertura or coverage.py) to use the numbers from your own report, or `coverage=off` to leave it out. With no coverage result, the chat and the page are the same as in 2.26.0.
+
+<p align="center">
+  <a href="assets/html-coverage-v1.png"><img alt="The test coverage part of a sample review: a card showing 40 percent of the changed code covered, a bar that shows what three suggested tests would add, a table of coverage by file, and a table of every path marked covered or missing, with a link from each missing path to its suggested test." src="assets/html-coverage-v1.png" width="720"></a>
+</p>
+
+The page is made to be used by more people:
+
+- A summary of the PR, its impact, its coverage and its findings can be read aloud with a voice from your own device, with play, stop and speed controls. The sentences are also written out.
+- Every animated map has a plain text version, step by step, for screen readers and for anyone who prefers to read.
+- Charts, scores and meters carry text labels, and a status such as covered or missing is a word, not only a color.
+- Flowcharts open with the keyboard and close with Escape, and the page follows your light or dark setting.
+
+<p align="center">
+  <a href="assets/html-access-v1.png"><img alt="The listen-to part of a sample review: a Play button, a Stop button and a speed menu above the written summary, then the architecture map written out as numbered steps." src="assets/html-access-v1.png" width="720"></a>
+</p>
+
+**Try the whole page.** [`assets/sample-review.html`](assets/sample-review.html) is a full sample review of a made-up PR, made by the real renderer. Download it and open it in a browser, or see it at [adversarypr.com/sample](https://adversarypr.com/sample). It loads nothing from the network and can't post anything.
+
 ## Works with
 
 | Group | What | Notes |
@@ -196,8 +219,9 @@ Options go after the first `;` and combine freely.
 
 | Command | What it does |
 |---|---|
-| `/adversary 38842` | Review one PR with the latest version (2.26.0). |
+| `/adversary 38842` | Review one PR with the latest version (2.27.0). |
 | `/adversary 38842 ; html` | Latest, plus a web-page preview with each comment next to the code it points at. |
+| `/adversary 38842 ; coverage=off` | Latest, without the test-coverage estimate. (`coverage=path/to/lcov.info` uses your own report.) |
 | `/adversary 38842 ; model=haiku` | Latest, reviewed by Haiku. Also `sonnet`, `opus`, `fable`. |
 | `/adversary 38842 38901 39010 ; dry run` | Three PR's reviewed at the same time. Nothing is posted. |
 | `/adversary https://github.com/acme/orders-api/pull/101 ; dry run` | A GitHub pull request, reviewed without posting. |
@@ -267,7 +291,8 @@ AI makes PR's arrive faster than people can read them. Here's how AdversaryPR he
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.26.0** | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
+| **2.27.0** | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it |
+| 2.26.0 | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
 | 2.25.0 | 2026-11-23 | Animated architecture, data-flow and data-model maps, a summary you can listen to, and accessibility and branding upgrades on the HTML page |
 | 2.24.0 | 2026-11-20 | UI improvements on the HTML page |
 | 2.23.0 | 2026-11-20 | Next steps for the fit check |

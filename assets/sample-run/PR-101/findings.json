@@ -37,6 +37,24 @@
    "line": 18,
    "summary": "The test covers one failure, not the cases that cost money",
    "content": "**The test covers one failure, not the cases that cost money**\n\nThe new test fails once, then works. Nothing checks what happens when every try fails, when the card is declined, or when the email fails after a good charge. You could add these cases.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```\n1. All three tries fail: pay() throws, and charge was called 3 times.\n2. Card declined: pay() throws after 1 call.\n3. Email fails after a good charge: charge was called once.\n```"
+  },
+  {
+   "n": 5,
+   "severity": "P4",
+   "ruleSet": "Coverage",
+   "filePath": "src/checkout/CheckoutService.kt",
+   "line": 27,
+   "summary": "No test that the receipt email is sent",
+   "content": "**No test that the receipt email goes out**\n\n`pay()` sends the receipt on line 27, but no test checks it. If that line moves or is dropped in a later change, a customer pays and gets no receipt.\n\nYou could add this to `CheckoutServiceTest`.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `pay emails the receipt after a good charge`() {\n    service.pay(order)\n    assertEquals(1, mailer.sent.size)\n    assertEquals(order.email, mailer.sent.single().to)\n}\n```"
+  },
+  {
+   "n": 6,
+   "severity": "P4",
+   "ruleSet": "Coverage",
+   "filePath": "src/checkout/CheckoutService.kt",
+   "line": 37,
+   "summary": "No test for the dollar format",
+   "content": "**No test for the dollar format**\n\n`format()` (line 37) turns cents into dollars for the receipt. Nothing tests a total like 1205 cents, where the cents part has a leading zero.\n\nYou could add this to `CheckoutServiceTest`. It's a private function, so the test checks the text in the email.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `receipt shows cents with a leading zero`() {\n    service.pay(order.copy(totalCents = 1205))\n    assertTrue(mailer.sent.single().body.contains(\"$12.05\"))\n}\n```"
   }
  ],
  "heldBack": [
@@ -423,5 +441,44 @@
    ]
   }
  },
- "summary": "This change makes checkout try a failed payment again, up to 3 times, with a short wait between tries. Before, one failed charge ended the checkout. It touches the code that moves money, and three places call it."
+ "summary": "This change makes checkout try a failed payment again, up to 3 times, with a short wait between tries. Before, one failed charge ended the checkout. It touches the code that moves money, and three places call it.",
+ "coverage": {
+  "basis": "from the diff only",
+  "paths": [
+   {
+    "file": "src/checkout/CheckoutService.kt",
+    "path": "pay() works on the first try",
+    "status": "covered",
+    "test": "CheckoutServiceTest.pay returns a receipt"
+   },
+   {
+    "file": "src/checkout/CheckoutService.kt",
+    "path": "pay() fails once, then works",
+    "status": "covered",
+    "test": "CheckoutServiceTest.pay retries once after a failure"
+   },
+   {
+    "file": "src/checkout/CheckoutService.kt",
+    "path": "pay() fails every try and gives up after 3",
+    "status": "missing",
+    "finding": 4
+   },
+   {
+    "file": "src/checkout/CheckoutService.kt",
+    "path": "pay() emails the receipt after a good charge",
+    "status": "missing",
+    "finding": 5
+   },
+   {
+    "file": "src/checkout/CheckoutService.kt",
+    "path": "format() shows cents as dollars",
+    "status": "missing",
+    "finding": 6
+   }
+  ],
+  "notCounted": [
+   "Tests elsewhere in the repo weren't checked, because this run has no local clone.",
+   "MAX_ATTEMPTS and RETRY_DELAY_MS (constants, no behavior)"
+  ]
+ }
 }
