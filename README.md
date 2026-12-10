@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>Latest version <strong>2.27.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
+  <sub>Latest version <strong>2.29.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
 </p>
 
 <p align="center">
@@ -173,6 +173,17 @@ The page is made to be used by more people:
 
 **Try the whole page.** [`assets/sample-review.html`](assets/sample-review.html) is a full sample review of a made-up PR, made by the real renderer. Download it and open it in a browser, or see it at [adversarypr.com/sample](https://adversarypr.com/sample). It loads nothing from the network and can't post anything.
 
+## Share the review as a Claude artifact
+
+Add `artifact` (`/adversary 38842 ; artifact`) and the review is also made as a read-only Claude artifact: a page on claude.ai that opens with one link. It has the same content and animations as the `html` page (scorecards, the summary you can listen to, flowcharts, animated maps, test coverage, every comment next to its code) in the AdversaryPR look, in a **light mode and a dark mode** that follow your system setting. An artifact can't post or download, so it has no checkboxes or PDF button.
+
+<p>
+  <img src="assets/artifact-light-v1.png" alt="A sample review as a light-mode Claude artifact" width="49%">
+  <img src="assets/artifact-dark-v1.png" alt="The same sample review as a dark-mode Claude artifact" width="49%">
+</p>
+
+It starts private to you. After you approve your comments, you are asked whether to also post **one summary comment with the artifact's link** (finding counts, estimated coverage and the link, nothing else). It posts only if you say yes, and never inside a finding's comment. Set the artifact to anyone-with-the-link on claude.ai first, because the skill can't change sharing for you. A sample is in [`assets/sample-artifact.html`](assets/sample-artifact.html).
+
 ## Works with
 
 | Group | What | Notes |
@@ -219,8 +230,9 @@ Options go after the first `;` and combine freely.
 
 | Command | What it does |
 |---|---|
-| `/adversary 38842` | Review one PR with the latest version (2.27.0). |
+| `/adversary 38842` | Review one PR with the latest version (2.29.0). |
 | `/adversary 38842 ; html` | Latest, plus a web-page preview with each comment next to the code it points at. |
+| `/adversary 38842 ; artifact` | Latest, plus a read-only Claude artifact of the review: the same content and animations as `html`, in the AdversaryPR look, light or dark. It starts private; you share it from claude.ai. After you approve, you can also post one summary comment with its link. |
 | `/adversary 38842 ; coverage=off` | Latest, without the test-coverage estimate. (`coverage=path/to/lcov.info` uses your own report.) |
 | `/adversary 38842 ; model=haiku` | Latest, reviewed by Haiku. Also `sonnet`, `opus`, `fable`. |
 | `/adversary 38842 38901 39010 ; dry run` | Three PR's reviewed at the same time. Nothing is posted. |
@@ -291,7 +303,9 @@ AI makes PR's arrive faster than people can read them. Here's how AdversaryPR he
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.27.0** | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it |
+| **2.29.0** | 2026-12-10 | The artifact gets a light and a dark mode, and an optional summary comment with its link |
+| 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review (`artifact`), with the same content and animations as the HTML page |
+| 2.27.0 | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it |
 | 2.26.0 | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
 | 2.25.0 | 2026-11-23 | Animated architecture, data-flow and data-model maps, a summary you can listen to, and accessibility and branding upgrades on the HTML page |
 | 2.24.0 | 2026-11-20 | UI improvements on the HTML page |
