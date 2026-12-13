@@ -45,8 +45,7 @@ universal prompt when a tool accepts a long prompt. When the skill ships a new v
 ## Which one do you want?
 
 **`universal-prompt.md` — for any tool, right now.** One self-contained block. Paste it into
-Copilot Chat, Cursor, CodeRabbit's instructions field, Gemini Code Assist, Windsurf, a GitLab or
-Bitbucket AI review config — anything that takes a text prompt. No files to commit, no globs, no
+Copilot Chat or any other AI review tool that takes a text prompt. No files to commit, no globs, no
 vendor syntax. Start here if you just want it working today.
 
 **`instructions/` — for Copilot code review on github.com.** Copy the whole folder to

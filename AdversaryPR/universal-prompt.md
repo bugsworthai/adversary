@@ -1,8 +1,7 @@
 # AdversaryPR — universal review prompt
 
-Plug and play. Paste the block below into any AI code review tool — Copilot Chat, Cursor, Claude,
-CodeRabbit's instructions field, Gemini Code Assist, Windsurf, a Bitbucket or GitLab AI review
-config, whatever. No file paths, no globs, no tool-specific syntax, no setup.
+Plug and play. Paste the block below into any AI code review tool that takes a text prompt: Copilot Chat,
+Claude, or whatever you use. No file paths, no globs, no tool-specific syntax, no setup.
 
 Paste it, then paste or attach the diff.
 

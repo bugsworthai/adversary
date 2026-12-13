@@ -150,9 +150,9 @@ Add `html` to a run (`/adversary 38842 ; html`) and the review opens as a web pa
 - **Placement checks.** It flags a comment whose line isn't in the diff before anything is posted.
 - **Safe.** The `html` page loads nothing from the network and can't post.
 
-## Test coverage, and a page everyone can use
+## Test coverage, and ways to read and listen
 
-Every review now estimates how much of the changed code your tests reach. AdversaryPR lists each path through the change (each function, branch and error case), looks for a test that reaches it, and shows the percent on the scorecard and in a `Coverage` line in the chat. For each path with no test it suggests a short test as a normal P4 comment, numbered after your other comments, and the page shows the percent after each one, so you can see the way to about 100%.
+Every review now estimates how much of the changed code your tests reach. AdversaryPR lists each path through the change (each function, branch and error case), looks for a test that reaches it, and shows the percent on the scorecard and in a `Coverage` line in the chat. For the gaps that matter most it suggests tests as normal P4 comments, numbered after your other comments, and the page shows the percent after each one, so you can see what each test would add.
 
 It is an estimate from reading the code and the tests. No code or test is ever run. Use `coverage=path/to/lcov.info` (lcov, JaCoCo, Cobertura or coverage.py) to use the numbers from your own report, or `coverage=off` to leave it out. With no coverage result, the chat and the page are the same as in 2.26.0.
 
@@ -160,12 +160,13 @@ It is an estimate from reading the code and the tests. No code or test is ever r
   <a href="assets/html-coverage-v1.png"><img alt="The test coverage part of a sample review: a card showing 40 percent of the changed code covered, a bar that shows what three suggested tests would add, a table of coverage by file, and a table of every path marked covered or missing, with a link from each missing path to its suggested test." src="assets/html-coverage-v1.png" width="720"></a>
 </p>
 
-The page is made to be used by more people:
+What's on the page for reading and listening:
 
 - A summary of the PR, its impact, its coverage and its findings can be read aloud with a voice from your own device, with play, stop and speed controls. The sentences are also written out.
 - Every animated map has a plain text version, step by step, for screen readers and for anyone who prefers to read.
 - Charts, scores and meters carry text labels, and a status such as covered or missing is a word, not only a color.
-- Flowcharts open with the keyboard and close with Escape, and the page follows your light or dark setting.
+- The page follows your light or dark setting, and the maps start paused if your system asks for less motion.
+- It hasn't had a full accessibility test with a screen reader, and we know of gaps we haven't fixed yet.
 
 <p align="center">
   <a href="assets/html-access-v1.png"><img alt="The listen-to part of a sample review: a Play button, a Stop button and a speed menu above the written summary, then the architecture map written out as numbered steps." src="assets/html-access-v1.png" width="720"></a>
@@ -295,13 +296,13 @@ AdversaryPR and its GitHub Copilot port are free and open source. Nobody pays to
 
 AI makes PR's arrive faster than people can read them. Here's how AdversaryPR helps you keep up, and what it leaves to you.
 
-- **In your own session.** There's no AdversaryPR server in the middle. It runs in your own Claude session, with your access. Your token stays in that session, and the review agents never see it.
+- **In your own session.** There's no AdversaryPR server in the middle. It runs in your own Claude session, with your access. Your token stays in that session, and the skill never hands it to the review agents.
 - **You approve every comment.** Nothing posts until you pick it. `dry run` posts nothing at all.
 - **Azure DevOps and GitHub.** One review for both, and a whole stack of PR's in a single run, with one combined preview.
 - **It checks the fit first.** Before it reads a line, it checks whether the PR still fits its target branch, and scores how far the change reaches.
 - **It shows you the change.** A flowchart, plus animated architecture, data-flow and data-model maps with each finding pinned to its place. Save a map as a GIF.
-- **Evidence in every comment.** Each comment names a failure or cost and carries the fix as code. What it considered and dropped is listed, so you see what it held back.
-- **Open and repeatable.** Free, MIT licensed, and every released version is frozen. Pin a version and it behaves the same next year.
+- **Each comment cites the code it is about.** Each comment names a failure or cost and carries the fix as code. What it considered and dropped is listed, so you see what it held back.
+- **Open and repeatable.** Free, MIT licensed, and every released version is frozen. Pin a version and it uses the same instructions next year.
 - **For the whole team.** A summary you can listen to, text versions of every map, and an `html` page that loads nothing from the network.
 
 ## Latest release
