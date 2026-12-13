@@ -7,7 +7,7 @@ description: Helps you keep up with AI-written pull requests: a faster, more con
 
 This file chooses which version of AdversaryPR runs, then hands off to it. The review instructions live in `versions/<version>/instructions.md`. Released versions are frozen and never change after release, so `version=1.1.0` behaves the same next year as it does today.
 
-**Latest version: 2.29.0**
+**Latest version: 2.30.0**
 
 ## Step 0 — Pick the version
 
@@ -82,7 +82,8 @@ Older version:
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.29.0** (latest) | 2026-12-10 | The artifact has a light and a dark mode, and you can post one summary comment with its link |
+| **2.30.0** (latest) | 2026-12-13 | The question about posting the artifact link warns who can see the review's code; the package carries the licence files |
+| 2.29.0 | 2026-12-10 | The artifact has a light and a dark mode, and you can post one summary comment with its link |
 | 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review, with the same content and animations as the HTML page, in the AdversaryPR look |
 | 2.27.0 | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it, added to the page and the chat |
 | 2.26.0 | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
@@ -104,7 +105,7 @@ Older version:
 | 2.10.0 | 2026-11-14 | A bare PR number now uses the repo in your current folder |
 
 ```
-/adversary 38842                        → latest (2.29.0)
+/adversary 38842                        → latest (2.30.0)
 /adversary 38842 ; html                 → latest, plus a web-page preview
 /adversary 38842 ; artifact             → latest, plus a read-only Claude artifact of the review
 /adversary 38842 ; model=haiku          → latest, reviewed by Haiku
@@ -112,11 +113,22 @@ Older version:
 /adversary 38842 38901 39010 ; dry run  → latest, three PRs reviewed at the same time
 /adversary https://github.com/acme/orders-api/pull/101 ; dry run  → latest, a GitHub PR
 /adversary 38842 ; version=2.10.0       → exactly 2.10.0
-/adversary 38842 ; version=2            → newest 2.x (2.29.0)
+/adversary 38842 ; version=2            → newest 2.x (2.30.0)
 /adversary version=list                 → versions and release notes; no review
 ```
 
 ## Release notes
+### 2.30.0 — 2026-12-13
+
+**Added**
+- With `artifact`, the question about posting the summary comment with the link now starts with a plain warning: anyone who has the link can see the review's code and findings, a link posted on a public repo's PR makes that code public, and the link only works for people the artifact is shared with.
+- The package now includes the LICENSE, NOTICE and TRADEMARKS.md files next to this file.
+
+**Changed**
+- Nothing else. The chat, the `html` page, the `artifact` page and every comment are the same as in 2.29.0.
+
+**Unchanged:** the rules, the reviewers, the comment format, no footer or link on finding comments, and the rule that nothing posts without your approval.
+
 ### 2.29.0 — 2026-12-10
 
 **Added**

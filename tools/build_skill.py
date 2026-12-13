@@ -15,6 +15,8 @@ Checks:
     adversary.skill must be byte-for-byte unchanged in the source. Pass
     --allow-change X.Y.Z only if you really mean to change a released version.
   - No nested SKILL.md, and every bundled .py file compiles.
+  - LICENSE, NOTICE and TRADEMARKS.md from the project root are packaged (and
+    installed) next to SKILL.md, and must exist.
 
 Standard library only, Python 3.8+.
 """
@@ -35,6 +37,8 @@ PACKAGE = ROOT / "adversary.skill"
 INSTALL = Path.home() / ".claude" / "skills" / "adversary"
 ALLOWED_KEYS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 SKIP = {".DS_Store", "__pycache__"}
+# Copied from the project root to the package root, next to SKILL.md.
+LEGAL_FILES = ("LICENSE", "NOTICE", "TRADEMARKS.md")
 
 
 def vkey(v: str):
@@ -95,6 +99,11 @@ def check(allow_change: set) -> list:
         if not (SOURCE / "versions" / v / "instructions.md").is_file():
             errors.append("versions/%s/instructions.md is missing" % v)
 
+    # Licence files that ship in the package
+    for name in LEGAL_FILES:
+        if not (ROOT / name).is_file():
+            errors.append("%s is missing from the project root (it is packaged next to SKILL.md)" % name)
+
     # Nested SKILL.md, Python syntax
     for p in source_files(SOURCE):
         if p.name == "SKILL.md" and p != skill_md:
@@ -135,6 +144,8 @@ def package() -> None:
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         for p in source_files(SOURCE):
             z.write(p, Path(SOURCE.name) / p.relative_to(SOURCE))
+        for name in LEGAL_FILES:
+            z.write(ROOT / name, Path(SOURCE.name) / name)
     tmp.replace(PACKAGE)
 
 
@@ -142,6 +153,8 @@ def install() -> None:
     if INSTALL.exists():
         shutil.rmtree(INSTALL)
     shutil.copytree(SOURCE, INSTALL, ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
+    for name in LEGAL_FILES:
+        shutil.copy2(ROOT / name, INSTALL / name)
 
 
 def main() -> int:

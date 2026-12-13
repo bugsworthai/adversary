@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>Latest version <strong>2.29.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
+  <sub>Latest version <strong>2.30.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ AI coding tools mean developers now open far more pull requests than before, and
 
 AdversaryPR helps you keep up with the velocity of AI-written PR's. It gives you a faster, more confident way to review: it reads the whole pull request (the diff, the callers and what is missing), drafts inline comments that each name a failure or cost and show the fix as code, and shows the change visually (severity charts, a flowchart with findings pinned to steps, a PDF) so a PR is quick to understand. It can review several PR's at the same time. You pick what posts.
 
-**What it doesn't do:** it never approves, merges or blocks a PR, never posts without your approval, doesn't run your code or tests, and doesn't replace human review or tests. It can't catch everything. It makes each review quicker and more confident so fewer PR's sit; it doesn't manage your queue or fix merge conflicts.
+**What it doesn't do:** it never approves or merges a PR, never posts without your approval, doesn't run your code or tests, and doesn't replace human review or tests. It can't catch everything. It makes each review quicker and more confident so fewer PR's sit; it doesn't manage your queue or fix merge conflicts.
 
 ## What it is
 
@@ -148,7 +148,7 @@ Add `html` to a run (`/adversary 38842 ; html`) and the review opens as a web pa
 - **The comment as the pull request will show it,** and the exact markdown that will be posted.
 - **A checkbox for every comment.** Untick what you don't want, then copy the reply (such as `1 3-5`) back into the chat.
 - **Placement checks.** It flags a comment whose line isn't in the diff before anything is posted.
-- **Safe.** It loads nothing from the network and can't post.
+- **Safe.** The `html` page loads nothing from the network and can't post.
 
 ## Test coverage, and a page everyone can use
 
@@ -182,7 +182,11 @@ Add `artifact` (`/adversary 38842 ; artifact`) and the review is also made as a 
   <img src="assets/artifact-dark-v1.png" alt="The same sample review as a dark-mode Claude artifact" width="49%">
 </p>
 
-It starts private to you. After you approve your comments, you are asked whether to also post **one summary comment with the artifact's link** (finding counts, estimated coverage and the link, nothing else). It posts only if you say yes, and never inside a finding's comment. Set the artifact to anyone-with-the-link on claude.ai first, because the skill can't change sharing for you. A sample is in [`assets/sample-artifact.html`](assets/sample-artifact.html).
+It starts private to you, and you decide on claude.ai who can open it. The page holds the review's code and findings, so share it with care. After you approve your comments, you are asked whether to also post **one summary comment with the artifact's link** (finding counts, estimated coverage and the link, nothing else). It posts only if you say yes, and never inside a finding's comment.
+
+**Before you post the link:** only post it if you are happy for those who see it to read the review's code. Anyone with the link can open the page and read the code and findings. In a PR comment, that is everyone who can see the PR, and anyone they pass the link to. On a public repository, posting the link makes that code public. If readers cannot open it, set sharing to anyone with the link on claude.ai; the skill can't change that for you.
+
+The `html` page and the sample page load nothing from the network. The artifact page loads its fonts from Google Fonts, so Google sees a request when someone opens it. A sample is in [`assets/sample-artifact.html`](assets/sample-artifact.html).
 
 ## Works with
 
@@ -191,7 +195,8 @@ It starts private to you. After you approve your comments, you are asked whether
 | **Git hosts it reviews and posts to** | Azure DevOps<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/github.svg"><img src="assets/brands/dark/github.svg" alt="" height="18"></picture> GitHub | Full flow: it fetches the pull request, reviews it, and posts inline comments after you approve. |
 | **Where you run it** | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/claudecode.svg"><img src="assets/brands/dark/claudecode.svg" alt="" height="18"></picture> Claude Code<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/claude.svg"><img src="assets/brands/dark/claude.svg" alt="" height="18"></picture> Claude apps | Claude Code in the terminal, and the Claude apps that accept skills. |
 | **In your IDE** | <img src="assets/brands/vscode.svg" alt="" height="18"> VS Code<br>Visual Studio<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/jetbrains.svg"><img src="assets/brands/dark/jetbrains.svg" alt="" height="18"></picture> JetBrains | VS Code and JetBrains through Claude Code's IDE extensions. VS Code, Visual Studio and JetBrains through the GitHub Copilot port. |
-| **Paste the review rules into** | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/githubcopilot.svg"><img src="assets/brands/dark/githubcopilot.svg" alt="" height="18"></picture> GitHub Copilot<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/cursor.svg"><img src="assets/brands/dark/cursor.svg" alt="" height="18"></picture> Cursor<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/windsurf.svg"><img src="assets/brands/dark/windsurf.svg" alt="" height="18"></picture> Windsurf<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/googlegemini.svg"><img src="assets/brands/dark/googlegemini.svg" alt="" height="18"></picture> Gemini Code Assist<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/coderabbit.svg"><img src="assets/brands/dark/coderabbit.svg" alt="" height="18"></picture> CodeRabbit<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/gitlab.svg"><img src="assets/brands/dark/gitlab.svg" alt="" height="18"></picture> GitLab<br><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brands/bitbucket.svg"><img src="assets/brands/dark/bitbucket.svg" alt="" height="18"></picture> Bitbucket | The review rules also ship as a prompt for any tool that takes text. This group gets the rules as a prompt only. Posting to the pull request is Azure DevOps and GitHub only. |
+
+The review rules also ship as one plain-text prompt for any tool that takes text. Posting to the pull request is Azure DevOps and GitHub only.
 
 <sub>Product names and logos are trademarks of their owners, shown only to say what AdversaryPR works with. No endorsement or affiliation is implied.</sub>
 
@@ -230,9 +235,9 @@ Options go after the first `;` and combine freely.
 
 | Command | What it does |
 |---|---|
-| `/adversary 38842` | Review one PR with the latest version (2.29.0). |
+| `/adversary 38842` | Review one PR with the latest version (2.30.0). |
 | `/adversary 38842 ; html` | Latest, plus a web-page preview with each comment next to the code it points at. |
-| `/adversary 38842 ; artifact` | Latest, plus a read-only Claude artifact of the review: the same content and animations as `html`, in the AdversaryPR look, light or dark. It starts private; you share it from claude.ai. After you approve, you can also post one summary comment with its link. |
+| `/adversary 38842 ; artifact` | Latest, plus a read-only Claude artifact of the review: the same content and animations as `html`, in the AdversaryPR look, light or dark. It starts private; you decide on claude.ai who can open it. It holds the review's code, so share it with care. After you approve, you can also post one summary comment with its link. |
 | `/adversary 38842 ; coverage=off` | Latest, without the test-coverage estimate. (`coverage=path/to/lcov.info` uses your own report.) |
 | `/adversary 38842 ; model=haiku` | Latest, reviewed by Haiku. Also `sonnet`, `opus`, `fable`. |
 | `/adversary 38842 38901 39010 ; dry run` | Three PR's reviewed at the same time. Nothing is posted. |
@@ -262,48 +267,49 @@ The `html` preview loads nothing from the network and can't post. On GitHub the 
 
 ## Safe and predictable
 
-- **Your token stays home.** All Azure DevOps and GitHub calls happen up front, in your session. The review agents never receive the token and never call either service. On GitHub it can use your `gh` CLI login, so there may be no token handling at all.
+- **Your token stays home.** All Azure DevOps and GitHub calls happen up front, in your session. The skill never hands your token to the review agents, and they are told not to call either service. On GitHub it can use your `gh` CLI login, so there may be no token handling at all.
 - **Several organizations?** Save one Azure DevOps token per organization, project or repo in `~/.ado-pr-review-creds.json` (owner-only), and each PR uses the right one. Add one with a hidden prompt, so the token never shows in the chat: `! python3 ~/.claude/skills/adversary/versions/2.15.0/scripts/creds.py add --org Contoso`. With several `gh` accounts, map an owner to one with `creds.py github-map --owner acme --gh-user alice`.
 - **Nothing posts until you approve it.** You pick the comments. `dry run` posts nothing.
 
-**Usage counts are opt-in.** Anonymous usage counts are off until you say yes. The skill asks once. If you agree, it sends the skill version and which options you used (dry run, html, model, pinned version) and nothing else: no code, no PR content, no repo or org names, no token. Turn it off any time. The counts go to a daily counter hosted on Google Firebase, so Google's servers see the connection like any website. The website also keeps a daily count of clicks on its download buttons, with no cookies and no IDs, and it stays off if your browser sends Do Not Track.
+**Usage counts are opt-in.** Anonymous usage counts are off until you say yes. The skill asks once. If you agree, it builds its count from only these fields and nothing else: schema, event, skill version, dry run, html, model and whether you pinned a version. No code, no PR content, no repo or org names, no token. In practice the count is one daily counter, named from the date, version, model and three yes-or-no options. Turn it off any time: `telemetry.py set off`, `ADVERSARY_TELEMETRY=0` or `DO_NOT_TRACK=1`. Full details are on the [privacy page](https://adversarypr.com/privacy). The counts go to a daily counter hosted on Google Firebase, so Google's servers see the connection like any website. The website also keeps a daily count of clicks on its download buttons, with no cookies and no IDs, and it stays off if your browser sends Do Not Track.
 
 ## Built for engineers
 
 **Kind to people, careful with code.** Comments are clear and professional, about the change and never the person. The author can always say it was intentional. No sarcasm, no blame.
 
-**Better engineers, one review at a time.** Each comment explains what could go wrong and why, then shows the fix, so every review is a short lesson and you pick up the failure patterns as you go. That is how it works. We have no measured improvement data yet, so we make no claim about results.
+**See the change, stay in step with the code.** Each comment explains what could go wrong and why, then shows the fix. The flowchart and maps show how the change works and where it reaches. We have no measured data on learning, so we make no claim about results.
 
-**Who builds it:** AdversaryPR is made by Bugsworth, LLC. It is free and open source under the MIT licence, and it was built with help from Claude, Anthropic's AI. Questions or ideas: [support@adversarypr.com](mailto:support@adversarypr.com).
+**Who builds it:** AdversaryPR is made by Bugsworth, LLC. It is free and open source under the MIT licence, and it was built with help from Claude, Anthropic's AI. Questions or ideas: [hello@adversarypr.com](mailto:hello@adversarypr.com).
 
-**Questions, bugs, ideas?** [Open an issue on GitHub](https://github.com/bugsworthai/adversary/issues) or write to [support@adversarypr.com](mailto:support@adversarypr.com).
+**Questions, bugs, ideas?** [Open an issue on GitHub](https://github.com/bugsworthai/adversary/issues) or write to [hello@adversarypr.com](mailto:hello@adversarypr.com).
 
 ## Free and open source
 
 AdversaryPR and its GitHub Copilot port are free and open source. Nobody pays to use them.
 
 - **Licence:** code under the [MIT](LICENSE) licence, copyright Bugsworth, LLC. The name and logos are covered separately in [TRADEMARKS.md](TRADEMARKS.md).
-- **Support:** questions, bugs or ideas are welcome at [support@adversarypr.com](mailto:support@adversarypr.com).
-- **Hosted team endpoint:** coming. It isn't live, and details and any pricing aren't decided. Questions or news: [support@adversarypr.com](mailto:support@adversarypr.com).
+- **Support:** questions, bugs or ideas are welcome at [hello@adversarypr.com](mailto:hello@adversarypr.com).
+- **Hosted team endpoint:** coming. It isn't live, and details and any pricing aren't decided. Questions or news: [hello@adversarypr.com](mailto:hello@adversarypr.com).
 
 ## The Adversary difference
 
 AI makes PR's arrive faster than people can read them. Here's how AdversaryPR helps you keep up, and what it leaves to you.
 
-- **In your own session.** There's no review server in the middle. It runs in your Claude session, with your access. Your token stays in that session, and the review agents never see it.
+- **In your own session.** There's no AdversaryPR server in the middle. It runs in your own Claude session, with your access. Your token stays in that session, and the review agents never see it.
 - **You approve every comment.** Nothing posts until you pick it. `dry run` posts nothing at all.
 - **Azure DevOps and GitHub.** One review for both, and a whole stack of PR's in a single run, with one combined preview.
 - **It checks the fit first.** Before it reads a line, it checks whether the PR still fits its target branch, and scores how far the change reaches.
 - **It shows you the change.** A flowchart, plus animated architecture, data-flow and data-model maps with each finding pinned to its place. Save a map as a GIF.
-- **Evidence, not guesses.** Every comment names a real failure and carries the fix as code. What it considered and dropped is listed, so you see what it held back.
+- **Evidence in every comment.** Each comment names a failure or cost and carries the fix as code. What it considered and dropped is listed, so you see what it held back.
 - **Open and repeatable.** Free, MIT licensed, and every released version is frozen. Pin a version and it behaves the same next year.
-- **For the whole team.** A summary you can listen to, text versions of every map, and a page that loads nothing from the network.
+- **For the whole team.** A summary you can listen to, text versions of every map, and an `html` page that loads nothing from the network.
 
 ## Latest release
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.29.0** | 2026-12-10 | The artifact gets a light and a dark mode, and an optional summary comment with its link |
+| **2.30.0** | 2026-12-13 | The question about posting the artifact link now warns that anyone with the link sees the review's code and findings, and that a link on a public repo's PR makes that code public; the package now includes the LICENSE, NOTICE and TRADEMARKS.md files |
+| 2.29.0 | 2026-12-10 | The artifact gets a light and a dark mode, and an optional summary comment with its link |
 | 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review (`artifact`), with the same content and animations as the HTML page |
 | 2.27.0 | 2026-11-25 | Test coverage of the changed code, with suggested tests that raise it |
 | 2.26.0 | 2026-11-24 | A smarter check of whether the PR still fits its target branch |
@@ -327,6 +333,8 @@ Far from Earth, the Adavi world is under siege. The Bankuli hordes pour through 
 ## Contributing
 
 Tests run offline and never call Azure DevOps or GitHub. See [MIGRATION.md](MIGRATION.md) for setup, the release steps and the test prompt. Released versions are frozen: every change goes into a new version folder copied from the latest.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
 
 ---
 
