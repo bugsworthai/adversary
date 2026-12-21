@@ -1,484 +1,512 @@
 {
- "prId": 101,
- "status": "ok",
- "findings": [
-  {
-   "n": 1,
-   "severity": "P1",
-   "ruleSet": "JVM P1",
-   "filePath": "src/checkout/CheckoutService.kt",
-   "line": 25,
-   "summary": "A retry after a timeout can charge the customer twice",
-   "content": "**A retry after a timeout can charge the customer twice**\n\n`payments.charge(order.id, order.totalCents)` is inside the retry loop. Say the first call reaches the bank, but the reply times out. The loop then sends a second charge, and the customer pays twice. Does `PaymentClient` accept an idempotency key? That would let the bank ignore the repeat.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\nval key = \"charge-${order.id}\"\nval result = payments.charge(order.id, order.totalCents, idempotencyKey = key)\n```"
+  "prId": 101,
+  "status": "ok",
+  "findings": [
+    {
+      "n": 1,
+      "severity": "P1",
+      "ruleSet": "JVM P1",
+      "filePath": "src/checkout/CheckoutService.kt",
+      "line": 25,
+      "summary": "A retry after a timeout can charge the customer twice",
+      "content": "**A retry after a timeout can charge the customer twice**\n\n`payments.charge(order.id, order.totalCents)` is inside the retry loop. Say the first call reaches the bank, but the reply times out. The loop then sends a second charge, and the customer pays twice. Does `PaymentClient` accept an idempotency key? That would let the bank ignore the repeat.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\nval key = \"charge-${order.id}\"\nval result = payments.charge(order.id, order.totalCents, idempotencyKey = key)\n```",
+      "proof": "Trace: charge() reaches the bank and succeeds, but the reply times out, so charge() throws. The catch counts an attempt and the loop calls charge() again with the same order id and amount. Evidence: CheckoutService.kt lines 23-25 (charge inside the while loop) and 29-32 (every Exception retried). The removed lines called charge() once. Checked: whether charge() takes an idempotency key or the bank de-duplicates by order id. Neither is visible in the diff, so the comment asks."
+    },
+    {
+      "n": 2,
+      "severity": "P1",
+      "ruleSet": "JVM P1",
+      "filePath": "src/checkout/CheckoutService.kt",
+      "line": 27,
+      "summary": "An email failure after a good charge makes the loop charge again",
+      "content": "**An email failure after a good charge makes the loop charge again**\n\n`mailer.send(...)` is inside the same `try`. If the charge works and the email throws, the `catch` counts it as a failed payment. The loop then charges the customer again. You could move the email out of the retry, after the charge has worked.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\nval receipt = chargeWithRetry(order)\nmailer.send(order.email, \"Receipt ${receipt.reference}\")\nreturn receipt\n```",
+      "proof": "Trace: charge() succeeds, then mailer.send() throws (mail server down). The throw lands in the same try, the catch counts it as a failed payment, and the loop charges again. Evidence: CheckoutService.kt lines 24-28 (charge, receipt and mail share one try) and 29 (catch Exception). Checked: whether mailer.send() swallows its own errors. Its body is not in the diff, and a thrown error is the case the loop can't tell apart from a failed charge."
+    },
+    {
+      "n": 3,
+      "severity": "P2",
+      "ruleSet": "JVM P1",
+      "filePath": "src/checkout/CheckoutService.kt",
+      "line": 29,
+      "summary": "Every exception is retried, even a declined card",
+      "content": "**Every exception is retried, even a declined card**\n\n`catch (e: Exception)` treats a declined card like a network blip. The customer waits through three tries and gets the same decline each time. You could retry only the errors that can pass on a second try, such as timeouts.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n} catch (e: PaymentTimeoutException) {\n```",
+      "proof": "Trace: charge() throws a card-declined error. catch (e: Exception) matches it, so the loop sleeps and tries the same card two more times, then throws the same error. Evidence: CheckoutService.kt line 29 (catch Exception) and lines 30-32 (retry, then rethrow at MAX_ATTEMPTS). Checked: whether a decline is a different exception type that is rethrown earlier. No such branch exists in the diff."
+    },
+    {
+      "n": 4,
+      "severity": "P4",
+      "ruleSet": "JVM P1",
+      "filePath": "src/checkout/CheckoutServiceTest.kt",
+      "line": 18,
+      "summary": "The test covers one failure, not the cases that cost money",
+      "content": "**The test covers one failure, not the cases that cost money**\n\nThe new test fails once, then works. Nothing checks what happens when every try fails, when the card is declined, or when the email fails after a good charge. You could add these cases.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```\n1. All three tries fail: pay() throws, and charge was called 3 times.\n2. Card declined: pay() throws after 1 call.\n3. Email fails after a good charge: charge was called once.\n```",
+      "proof": "Trace: the new test sets failTimes to 1, so only the retry-then-succeed path runs. Nothing runs the give-up path (3 failures), a declined card, or a failure after a good charge. Evidence: CheckoutServiceTest.kt lines 17-22 are the only retry test in the diff. Checked: other test files, which can't be seen from the diff alone."
+    },
+    {
+      "n": 5,
+      "severity": "P4",
+      "ruleSet": "Coverage",
+      "filePath": "src/checkout/CheckoutService.kt",
+      "line": 27,
+      "summary": "No test that the receipt email is sent",
+      "content": "**No test that the receipt email goes out**\n\n`pay()` sends the receipt on line 27, but no test checks it. If that line moves or is dropped in a later change, a customer pays and gets no receipt.\n\nYou could add this to `CheckoutServiceTest`.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `pay emails the receipt after a good charge`() {\n    service.pay(order)\n    assertEquals(1, mailer.sent.size)\n    assertEquals(order.email, mailer.sent.single().to)\n}\n```",
+      "proof": "Trace: pay() calls mailer.send() once on success, and no test checks it. A change that drops or repeats the email would pass every test in the diff. Evidence: CheckoutServiceTest.kt has no mailer assertion; CheckoutService.kt line 27 sends the email. Checked: other test files, which can't be seen from the diff alone."
+    },
+    {
+      "n": 6,
+      "severity": "P4",
+      "ruleSet": "Coverage",
+      "filePath": "src/checkout/CheckoutService.kt",
+      "line": 37,
+      "summary": "No test for the dollar format",
+      "content": "**No test for the dollar format**\n\n`format()` (line 37) turns cents into dollars for the receipt. Nothing tests a total like 1205 cents, where the cents part has a leading zero.\n\nYou could add this to `CheckoutServiceTest`. It's a private function, so the test checks the text in the email.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `receipt shows cents with a leading zero`() {\n    service.pay(order.copy(totalCents = 1205))\n    assertTrue(mailer.sent.single().body.contains(\"$12.05\"))\n}\n```",
+      "proof": "Trace: format(cents) builds the receipt text from cents / 100 and cents % 100. Evidence: CheckoutService.kt line 37, with no test in the diff for it. Checked: whether a test elsewhere covers it, which can't be seen from the diff alone."
+    }
+  ],
+  "heldBack": [
+    {
+      "what": "Thread.sleep blocks the calling thread",
+      "where": "CheckoutService.kt:32",
+      "by": "main pass",
+      "why": "It is a 200 ms pause in a service call. Nothing in the diff shows a request thread or a latency limit it would break, so no harm can be shown."
+    },
+    {
+      "what": "MAX_ATTEMPTS and RETRY_DELAY_MS look like magic numbers",
+      "where": "CheckoutService.kt:40",
+      "by": "round 3 (Maintainer)",
+      "why": "Both are named constants in the companion object, so the values already have names."
+    },
+    {
+      "what": "format() prints a wrong string for a negative amount",
+      "where": "CheckoutService.kt:37",
+      "by": "round 1 (Breaker)",
+      "why": "Nothing in the diff lets a negative total reach format(), and order.totalCents has no visible sign rule, so a failing input can't be written."
+    },
+    {
+      "what": "Callers of pay() may depend on the old single try",
+      "where": "all files",
+      "by": "round 2 (Caller and contract)",
+      "why": "This sample was reviewed from the diff only, with no clone, so callers weren't searched and none is claimed."
+    }
+  ],
+  "skippedExisting": 0,
+  "impact": {
+    "score": 3,
+    "reasons": [
+      "CheckoutService.pay() is called from the cart screen, the API and the reorder job",
+      "It moves real money, so a retry bug has a real cost"
+    ],
+    "basis": "callers checked"
   },
-  {
-   "n": 2,
-   "severity": "P1",
-   "ruleSet": "JVM P1",
-   "filePath": "src/checkout/CheckoutService.kt",
-   "line": 27,
-   "summary": "An email failure after a good charge makes the loop charge again",
-   "content": "**An email failure after a good charge makes the loop charge again**\n\n`mailer.send(...)` is inside the same `try`. If the charge works and the email throws, the `catch` counts it as a failed payment. The loop then charges the customer again. You could move the email out of the retry, after the charge has worked.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\nval receipt = chargeWithRetry(order)\nmailer.send(order.email, \"Receipt ${receipt.reference}\")\nreturn receipt\n```"
+  "overview": {
+    "title": "What happens when a payment fails",
+    "nodes": [
+      {
+        "id": "a",
+        "text": "Customer taps Pay",
+        "kind": "start"
+      },
+      {
+        "id": "b",
+        "text": "CheckoutService.pay() starts the loop",
+        "kind": "step"
+      },
+      {
+        "id": "c",
+        "text": "PaymentClient.charge() is called",
+        "kind": "step",
+        "findings": [
+          1
+        ]
+      },
+      {
+        "id": "d",
+        "text": "Did the charge work?",
+        "kind": "decision",
+        "findings": [
+          4
+        ]
+      },
+      {
+        "id": "e",
+        "text": "Send the receipt email, inside the same try",
+        "kind": "step",
+        "findings": [
+          2
+        ]
+      },
+      {
+        "id": "f",
+        "text": "catch (Exception): wait 200 ms",
+        "kind": "bad",
+        "findings": [
+          3
+        ]
+      },
+      {
+        "id": "g",
+        "text": "Receipt shown",
+        "kind": "ok"
+      }
+    ],
+    "edges": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "b",
+        "c"
+      ],
+      [
+        "c",
+        "d"
+      ],
+      [
+        "d",
+        "e",
+        "yes"
+      ],
+      [
+        "d",
+        "f",
+        "no"
+      ],
+      [
+        "e",
+        "g"
+      ],
+      [
+        "f",
+        "c",
+        "retry"
+      ]
+    ]
   },
-  {
-   "n": 3,
-   "severity": "P2",
-   "ruleSet": "JVM P1",
-   "filePath": "src/checkout/CheckoutService.kt",
-   "line": 29,
-   "summary": "Every exception is retried, even a declined card",
-   "content": "**Every exception is retried, even a declined card**\n\n`catch (e: Exception)` treats a declined card like a network blip. The customer waits through three tries and gets the same decline each time. You could retry only the errors that can pass on a second try, such as timeouts.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n} catch (e: PaymentTimeoutException) {\n```"
+  "maps": {
+    "architecture": {
+      "foot": "changed in this PR: CheckoutService.kt and its test   ·   impact 3 of 5 (Shared)",
+      "nodes": [
+        {
+          "id": "cart",
+          "title": "Cart screen",
+          "sub": "UI"
+        },
+        {
+          "id": "api",
+          "title": "Orders API",
+          "sub": "HTTP"
+        },
+        {
+          "id": "job",
+          "title": "Reorder job",
+          "sub": "scheduled"
+        },
+        {
+          "id": "svc",
+          "title": "CheckoutService",
+          "sub": "pay() now loops and retries",
+          "changed": true,
+          "findings": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "id": "test",
+          "title": "CheckoutServiceTest",
+          "sub": "one failure tested",
+          "changed": true,
+          "findings": [
+            4
+          ]
+        },
+        {
+          "id": "pay",
+          "title": "PaymentClient",
+          "sub": "charge(orderId, cents)"
+        },
+        {
+          "id": "mail",
+          "title": "ReceiptMailer",
+          "sub": "send(email, text)"
+        }
+      ],
+      "edges": [
+        {
+          "from": "cart",
+          "to": "svc",
+          "label": "pay(order)",
+          "caption": "The cart screen calls CheckoutService.pay()."
+        },
+        {
+          "from": "api",
+          "to": "svc",
+          "label": "pay(order)",
+          "caption": "So does the Orders API."
+        },
+        {
+          "from": "job",
+          "to": "svc",
+          "label": "pay(order)",
+          "caption": "And the reorder job. Three callers means a bug here reaches all three."
+        },
+        {
+          "from": "svc",
+          "to": "pay",
+          "label": "charge()",
+          "caption": "pay() charges the card. The new loop can call this up to 3 times."
+        },
+        {
+          "from": "svc",
+          "to": "mail",
+          "label": "send()",
+          "caption": "Then it sends the receipt, inside the same try as the charge."
+        },
+        {
+          "from": "test",
+          "to": "svc",
+          "label": "calls pay()",
+          "caption": "The new test covers one failure, not the ones that cost money."
+        }
+      ]
+    },
+    "dataflow": {
+      "foot": "badges are this review's findings, pinned to the step they belong to",
+      "nodes": [
+        {
+          "id": "a",
+          "title": "Customer taps Pay",
+          "sub": "start"
+        },
+        {
+          "id": "b",
+          "title": "pay() starts loop",
+          "sub": "new",
+          "changed": true
+        },
+        {
+          "id": "c",
+          "title": "charge()",
+          "sub": "waited on",
+          "changed": true,
+          "findings": [
+            1
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Did it work?",
+          "sub": "decision",
+          "findings": [
+            4
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Send receipt email",
+          "sub": "inside the same try",
+          "changed": true,
+          "findings": [
+            2
+          ]
+        },
+        {
+          "id": "f",
+          "title": "catch (Exception)",
+          "sub": "wait 200 ms, then retry",
+          "changed": true,
+          "findings": [
+            3
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Receipt shown",
+          "sub": "done"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "label": "",
+          "caption": "1. A customer taps Pay."
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "label": "",
+          "caption": "2. pay() starts a loop of up to 3 tries."
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "label": "",
+          "caption": "3. The card is charged and the code waits for the answer."
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "label": "yes",
+          "caption": "4. It worked, so the receipt email goes out. A mail error here lands in the catch."
+        },
+        {
+          "from": "e",
+          "to": "g",
+          "label": "returns",
+          "caption": "5. If the email works, the receipt is returned."
+        },
+        {
+          "from": "d",
+          "to": "f",
+          "label": "no",
+          "caption": "6. If anything throws, even a declined card, it waits and goes round again."
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "label": "retry: charges again",
+          "bad": true,
+          "caption": "7. The retry charges the card again. This is where a customer pays twice."
+        }
+      ]
+    },
+    "datamodel": {
+      "foot": "+ new in this PR      ? missing from the request",
+      "nodes": [
+        {
+          "id": "order",
+          "title": "Order",
+          "sub": "",
+          "rows": [
+            "id",
+            "email",
+            "totalCents"
+          ]
+        },
+        {
+          "id": "req",
+          "title": "charge( ) request",
+          "sub": "",
+          "rows": [
+            "orderId",
+            "totalCents",
+            "? idempotencyKey",
+            "   not sent on retries"
+          ],
+          "changed": true,
+          "findings": [
+            1
+          ]
+        },
+        {
+          "id": "res",
+          "title": "ChargeResult",
+          "sub": "",
+          "rows": [
+            "reference",
+            "status"
+          ]
+        },
+        {
+          "id": "rec",
+          "title": "Receipt",
+          "sub": "",
+          "rows": [
+            "orderId",
+            "reference"
+          ]
+        },
+        {
+          "id": "pol",
+          "title": "Retry policy",
+          "sub": "",
+          "rows": [
+            "+ MAX_ATTEMPTS = 3",
+            "+ RETRY_DELAY_MS = 200",
+            "+ retries any Exception"
+          ],
+          "changed": true,
+          "findings": [
+            3
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "order",
+          "to": "req",
+          "label": "id, total",
+          "caption": "An Order supplies the id and the total for the charge."
+        },
+        {
+          "from": "pol",
+          "to": "req",
+          "label": "up to 3 times",
+          "bad": true,
+          "caption": "The retry loop sends the same request again, up to 3 times."
+        },
+        {
+          "from": "req",
+          "to": "res",
+          "label": "gateway",
+          "caption": "The gateway answers with a ChargeResult. With no key, it can't tell a repeat from a new charge."
+        },
+        {
+          "from": "res",
+          "to": "rec",
+          "label": "reference",
+          "caption": "The reference becomes the Receipt."
+        },
+        {
+          "from": "order",
+          "to": "rec",
+          "label": "orderId",
+          "caption": "The Receipt keeps the order id."
+        }
+      ]
+    }
   },
-  {
-   "n": 4,
-   "severity": "P4",
-   "ruleSet": "JVM P1",
-   "filePath": "src/checkout/CheckoutServiceTest.kt",
-   "line": 18,
-   "summary": "The test covers one failure, not the cases that cost money",
-   "content": "**The test covers one failure, not the cases that cost money**\n\nThe new test fails once, then works. Nothing checks what happens when every try fails, when the card is declined, or when the email fails after a good charge. You could add these cases.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```\n1. All three tries fail: pay() throws, and charge was called 3 times.\n2. Card declined: pay() throws after 1 call.\n3. Email fails after a good charge: charge was called once.\n```"
-  },
-  {
-   "n": 5,
-   "severity": "P4",
-   "ruleSet": "Coverage",
-   "filePath": "src/checkout/CheckoutService.kt",
-   "line": 27,
-   "summary": "No test that the receipt email is sent",
-   "content": "**No test that the receipt email goes out**\n\n`pay()` sends the receipt on line 27, but no test checks it. If that line moves or is dropped in a later change, a customer pays and gets no receipt.\n\nYou could add this to `CheckoutServiceTest`.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `pay emails the receipt after a good charge`() {\n    service.pay(order)\n    assertEquals(1, mailer.sent.size)\n    assertEquals(order.email, mailer.sent.single().to)\n}\n```"
-  },
-  {
-   "n": 6,
-   "severity": "P4",
-   "ruleSet": "Coverage",
-   "filePath": "src/checkout/CheckoutService.kt",
-   "line": 37,
-   "summary": "No test for the dollar format",
-   "content": "**No test for the dollar format**\n\n`format()` (line 37) turns cents into dollars for the receipt. Nothing tests a total like 1205 cents, where the cents part has a leading zero.\n\nYou could add this to `CheckoutServiceTest`. It's a private function, so the test checks the text in the email.\n\nPlease take a look at the suggested fix below, unless this was intentional.\n\n```kotlin\n@Test\nfun `receipt shows cents with a leading zero`() {\n    service.pay(order.copy(totalCents = 1205))\n    assertTrue(mailer.sent.single().body.contains(\"$12.05\"))\n}\n```"
+  "summary": "This change makes checkout try a failed payment again, up to 3 times, with a short wait between tries. Before, one failed charge ended the checkout. It touches the code that moves money, and three places call it.",
+  "coverage": {
+    "basis": "from the diff only",
+    "paths": [
+      {
+        "file": "src/checkout/CheckoutService.kt",
+        "path": "pay() works on the first try",
+        "status": "covered",
+        "test": "CheckoutServiceTest.pay returns a receipt"
+      },
+      {
+        "file": "src/checkout/CheckoutService.kt",
+        "path": "pay() fails once, then works",
+        "status": "covered",
+        "test": "CheckoutServiceTest.pay retries once after a failure"
+      },
+      {
+        "file": "src/checkout/CheckoutService.kt",
+        "path": "pay() fails every try and gives up after 3",
+        "status": "missing",
+        "finding": 4
+      },
+      {
+        "file": "src/checkout/CheckoutService.kt",
+        "path": "pay() emails the receipt after a good charge",
+        "status": "missing",
+        "finding": 5
+      },
+      {
+        "file": "src/checkout/CheckoutService.kt",
+        "path": "format() shows cents as dollars",
+        "status": "missing",
+        "finding": 6
+      }
+    ],
+    "notCounted": [
+      "Tests elsewhere in the repo weren't checked, because this run has no local clone.",
+      "MAX_ATTEMPTS and RETRY_DELAY_MS (constants, no behavior)"
+    ]
   }
- ],
- "heldBack": [
-  "Thread.sleep blocks the calling thread: fine for a 200 ms pause in this service.",
-  "MAX_ATTEMPTS and RETRY_DELAY_MS are named constants, so no magic-number comment."
- ],
- "skippedExisting": 0,
- "impact": {
-  "score": 3,
-  "reasons": [
-   "CheckoutService.pay() is called from the cart screen, the API and the reorder job",
-   "It moves real money, so a retry bug has a real cost"
-  ],
-  "basis": "callers checked"
- },
- "overview": {
-  "title": "What happens when a payment fails",
-  "nodes": [
-   {
-    "id": "a",
-    "text": "Customer taps Pay",
-    "kind": "start"
-   },
-   {
-    "id": "b",
-    "text": "CheckoutService.pay() starts the loop",
-    "kind": "step"
-   },
-   {
-    "id": "c",
-    "text": "PaymentClient.charge() is called",
-    "kind": "step",
-    "findings": [
-     1
-    ]
-   },
-   {
-    "id": "d",
-    "text": "Did the charge work?",
-    "kind": "decision",
-    "findings": [
-     4
-    ]
-   },
-   {
-    "id": "e",
-    "text": "Send the receipt email, inside the same try",
-    "kind": "step",
-    "findings": [
-     2
-    ]
-   },
-   {
-    "id": "f",
-    "text": "catch (Exception): wait 200 ms",
-    "kind": "bad",
-    "findings": [
-     3
-    ]
-   },
-   {
-    "id": "g",
-    "text": "Receipt shown",
-    "kind": "ok"
-   }
-  ],
-  "edges": [
-   [
-    "a",
-    "b"
-   ],
-   [
-    "b",
-    "c"
-   ],
-   [
-    "c",
-    "d"
-   ],
-   [
-    "d",
-    "e",
-    "yes"
-   ],
-   [
-    "d",
-    "f",
-    "no"
-   ],
-   [
-    "e",
-    "g"
-   ],
-   [
-    "f",
-    "c",
-    "retry"
-   ]
-  ]
- },
- "maps": {
-  "architecture": {
-   "foot": "changed in this PR: CheckoutService.kt and its test   \u00b7   impact 3 of 5 (Shared)",
-   "nodes": [
-    {
-     "id": "cart",
-     "title": "Cart screen",
-     "sub": "UI"
-    },
-    {
-     "id": "api",
-     "title": "Orders API",
-     "sub": "HTTP"
-    },
-    {
-     "id": "job",
-     "title": "Reorder job",
-     "sub": "scheduled"
-    },
-    {
-     "id": "svc",
-     "title": "CheckoutService",
-     "sub": "pay() now loops and retries",
-     "changed": true,
-     "findings": [
-      1,
-      2,
-      3
-     ]
-    },
-    {
-     "id": "test",
-     "title": "CheckoutServiceTest",
-     "sub": "one failure tested",
-     "changed": true,
-     "findings": [
-      4
-     ]
-    },
-    {
-     "id": "pay",
-     "title": "PaymentClient",
-     "sub": "charge(orderId, cents)"
-    },
-    {
-     "id": "mail",
-     "title": "ReceiptMailer",
-     "sub": "send(email, text)"
-    }
-   ],
-   "edges": [
-    {
-     "from": "cart",
-     "to": "svc",
-     "label": "pay(order)",
-     "caption": "The cart screen calls CheckoutService.pay()."
-    },
-    {
-     "from": "api",
-     "to": "svc",
-     "label": "pay(order)",
-     "caption": "So does the Orders API."
-    },
-    {
-     "from": "job",
-     "to": "svc",
-     "label": "pay(order)",
-     "caption": "And the reorder job. Three callers means a bug here reaches all three."
-    },
-    {
-     "from": "svc",
-     "to": "pay",
-     "label": "charge()",
-     "caption": "pay() charges the card. The new loop can call this up to 3 times."
-    },
-    {
-     "from": "svc",
-     "to": "mail",
-     "label": "send()",
-     "caption": "Then it sends the receipt, inside the same try as the charge."
-    },
-    {
-     "from": "test",
-     "to": "svc",
-     "label": "calls pay()",
-     "caption": "The new test covers one failure, not the ones that cost money."
-    }
-   ]
-  },
-  "dataflow": {
-   "foot": "badges are this review's findings, pinned to the step they belong to",
-   "nodes": [
-    {
-     "id": "a",
-     "title": "Customer taps Pay",
-     "sub": "start"
-    },
-    {
-     "id": "b",
-     "title": "pay() starts loop",
-     "sub": "new",
-     "changed": true
-    },
-    {
-     "id": "c",
-     "title": "charge()",
-     "sub": "waited on",
-     "changed": true,
-     "findings": [
-      1
-     ]
-    },
-    {
-     "id": "d",
-     "title": "Did it work?",
-     "sub": "decision",
-     "findings": [
-      4
-     ]
-    },
-    {
-     "id": "e",
-     "title": "Send receipt email",
-     "sub": "inside the same try",
-     "changed": true,
-     "findings": [
-      2
-     ]
-    },
-    {
-     "id": "f",
-     "title": "catch (Exception)",
-     "sub": "wait 200 ms, then retry",
-     "changed": true,
-     "findings": [
-      3
-     ]
-    },
-    {
-     "id": "g",
-     "title": "Receipt shown",
-     "sub": "done"
-    }
-   ],
-   "edges": [
-    {
-     "from": "a",
-     "to": "b",
-     "label": "",
-     "caption": "1. A customer taps Pay."
-    },
-    {
-     "from": "b",
-     "to": "c",
-     "label": "",
-     "caption": "2. pay() starts a loop of up to 3 tries."
-    },
-    {
-     "from": "c",
-     "to": "d",
-     "label": "",
-     "caption": "3. The card is charged and the code waits for the answer."
-    },
-    {
-     "from": "d",
-     "to": "e",
-     "label": "yes",
-     "caption": "4. It worked, so the receipt email goes out. A mail error here lands in the catch."
-    },
-    {
-     "from": "e",
-     "to": "g",
-     "label": "returns",
-     "caption": "5. If the email works, the receipt is returned."
-    },
-    {
-     "from": "d",
-     "to": "f",
-     "label": "no",
-     "caption": "6. If anything throws, even a declined card, it waits and goes round again."
-    },
-    {
-     "from": "f",
-     "to": "c",
-     "label": "retry: charges again",
-     "bad": true,
-     "caption": "7. The retry charges the card again. This is where a customer pays twice."
-    }
-   ]
-  },
-  "datamodel": {
-   "foot": "+ new in this PR      ? missing from the request",
-   "nodes": [
-    {
-     "id": "order",
-     "title": "Order",
-     "sub": "",
-     "rows": [
-      "id",
-      "email",
-      "totalCents"
-     ]
-    },
-    {
-     "id": "req",
-     "title": "charge( ) request",
-     "sub": "",
-     "rows": [
-      "orderId",
-      "totalCents",
-      "? idempotencyKey",
-      "   not sent on retries"
-     ],
-     "changed": true,
-     "findings": [
-      1
-     ]
-    },
-    {
-     "id": "res",
-     "title": "ChargeResult",
-     "sub": "",
-     "rows": [
-      "reference",
-      "status"
-     ]
-    },
-    {
-     "id": "rec",
-     "title": "Receipt",
-     "sub": "",
-     "rows": [
-      "orderId",
-      "reference"
-     ]
-    },
-    {
-     "id": "pol",
-     "title": "Retry policy",
-     "sub": "",
-     "rows": [
-      "+ MAX_ATTEMPTS = 3",
-      "+ RETRY_DELAY_MS = 200",
-      "+ retries any Exception"
-     ],
-     "changed": true,
-     "findings": [
-      3
-     ]
-    }
-   ],
-   "edges": [
-    {
-     "from": "order",
-     "to": "req",
-     "label": "id, total",
-     "caption": "An Order supplies the id and the total for the charge."
-    },
-    {
-     "from": "pol",
-     "to": "req",
-     "label": "up to 3 times",
-     "bad": true,
-     "caption": "The retry loop sends the same request again, up to 3 times."
-    },
-    {
-     "from": "req",
-     "to": "res",
-     "label": "gateway",
-     "caption": "The gateway answers with a ChargeResult. With no key, it can't tell a repeat from a new charge."
-    },
-    {
-     "from": "res",
-     "to": "rec",
-     "label": "reference",
-     "caption": "The reference becomes the Receipt."
-    },
-    {
-     "from": "order",
-     "to": "rec",
-     "label": "orderId",
-     "caption": "The Receipt keeps the order id."
-    }
-   ]
-  }
- },
- "summary": "This change makes checkout try a failed payment again, up to 3 times, with a short wait between tries. Before, one failed charge ended the checkout. It touches the code that moves money, and three places call it.",
- "coverage": {
-  "basis": "from the diff only",
-  "paths": [
-   {
-    "file": "src/checkout/CheckoutService.kt",
-    "path": "pay() works on the first try",
-    "status": "covered",
-    "test": "CheckoutServiceTest.pay returns a receipt"
-   },
-   {
-    "file": "src/checkout/CheckoutService.kt",
-    "path": "pay() fails once, then works",
-    "status": "covered",
-    "test": "CheckoutServiceTest.pay retries once after a failure"
-   },
-   {
-    "file": "src/checkout/CheckoutService.kt",
-    "path": "pay() fails every try and gives up after 3",
-    "status": "missing",
-    "finding": 4
-   },
-   {
-    "file": "src/checkout/CheckoutService.kt",
-    "path": "pay() emails the receipt after a good charge",
-    "status": "missing",
-    "finding": 5
-   },
-   {
-    "file": "src/checkout/CheckoutService.kt",
-    "path": "format() shows cents as dollars",
-    "status": "missing",
-    "finding": 6
-   }
-  ],
-  "notCounted": [
-   "Tests elsewhere in the repo weren't checked, because this run has no local clone.",
-   "MAX_ATTEMPTS and RETRY_DELAY_MS (constants, no behavior)"
-  ]
- }
 }
