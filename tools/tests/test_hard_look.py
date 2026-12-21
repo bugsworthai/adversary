@@ -98,3 +98,10 @@ class InstructionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PatchReleaseTests(unittest.TestCase):
+    def test_2_31_1_only_changes_the_version(self):
+        a = INSTR
+        b = (VDIR.parent / "2.31.1" / "instructions.md").read_text(encoding="utf-8")
+        self.assertEqual(a.replace("v2.31.0", "v2.31.1").replace("--version 2.31.0", "--version 2.31.1"), b)

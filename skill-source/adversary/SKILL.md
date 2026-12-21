@@ -7,7 +7,7 @@ description: Helps you keep up with AI-written pull requests: a faster, more con
 
 This file chooses which version of AdversaryPR runs, then hands off to it. The review instructions live in `versions/<version>/instructions.md`. Released versions are frozen and never change after release, so `version=1.1.0` behaves the same next year as it does today.
 
-**Latest version: 2.31.0**
+**Latest version: 2.31.1**
 
 ## Step 0 — Pick the version
 
@@ -33,7 +33,7 @@ Arguments are in `$ARGUMENTS`.
    - **`ask`**, and this session can ask the user a question: ask exactly this, once, and record the answer. If the session can't ask, do nothing.
      > Anonymous usage counts are off until you say yes. The skill asks once. If you agree, it sends the skill version and which options you used (dry run, html, model, pinned version) and nothing else: no code, no PR content, no repo or org names, no token. Turn it off any time.
      - Yes: `python3 scripts/telemetry.py set on`. No: `python3 scripts/telemetry.py set off`. Tell the user in one line that `python3 scripts/telemetry.py set off` (or `ADVERSARY_TELEMETRY=0`) turns it off any time.
-   - **`on`**: run `python3 scripts/telemetry.py send --version <version>` and add `--dry-run` if the options had `dry run`, `--html` if they had `html`, `--model <name>` if they had `model=<name>`, and `--pinned` if the user typed `version=` with an exact or partial version (not `latest`). Run it in the background or with a short timeout, and discard its output.
+   - **`on`**: run `python3 scripts/telemetry.py send --version <version>` and add `--dry-run` if the options had `dry run`, `--html` if they had `html`, `--model <name>` if they had `model=<name>` (leave it out for `model=session`, which the count treats as the default), and `--pinned` if the user typed `version=` with an exact or partial version (not `latest`). Run it in the background or with a short timeout, and discard its output.
    - **`off`**: do nothing.
 
 ## Banners
@@ -82,7 +82,8 @@ Older version:
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.31.0** (latest) | 2026-12-21 | Reads whole files and callers, not just the diff. Every comment has a proof. A security pass and re-attack rounds, no caps, more languages |
+| **2.31.1** (latest) | 2026-12-21 | Wording and usage-count fixes for 2.31.0: model=session is counted as the default model, and the notes say proofs are for the default mode |
+| 2.31.0 | 2026-12-21 | Reads whole files and callers when it can reach your repo, not just the diff. Every comment has a proof in the default mode. A security pass and re-attack rounds, no caps, more languages |
 | 2.30.0 | 2026-12-13 | The question about posting the artifact link warns who can see the review's code; the package carries the licence files |
 | 2.29.0 | 2026-12-10 | The artifact has a light and a dark mode, and you can post one summary comment with its link |
 | 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review, with the same content and animations as the HTML page, in the AdversaryPR look |
@@ -106,7 +107,7 @@ Older version:
 | 2.10.0 | 2026-11-14 | A bare PR number now uses the repo in your current folder |
 
 ```
-/adversary 38842                        → latest (2.31.0)
+/adversary 38842                        → latest (2.31.1)
 /adversary 38842 ; html                 → latest, plus a web-page preview
 /adversary 38842 ; artifact             → latest, plus a read-only Claude artifact of the review
 /adversary 38842 ; model=haiku          → latest, reviewed by Haiku
@@ -114,21 +115,29 @@ Older version:
 /adversary 38842 38901 39010 ; dry run  → latest, three PRs reviewed at the same time
 /adversary https://github.com/acme/orders-api/pull/101 ; dry run  → latest, a GitHub PR
 /adversary 38842 ; version=2.10.0       → exactly 2.10.0
-/adversary 38842 ; version=2            → newest 2.x (2.31.0)
+/adversary 38842 ; version=2            → newest 2.x (2.31.1)
 /adversary version=list                 → versions and release notes; no review
 ```
 
 ## Release notes
+### 2.31.1 — 2026-12-21
+
+**Fixed**
+- Anonymous usage counts: `model=session` no longer sends a model name the counter doesn't accept. A run with it is counted as the default model.
+- The 2.31.0 notes now say what is true: a proof comes with every comment in the default mode (not with `quick`), the re-attack rounds are fresh readers only with Claude Code agents, callers are found by name, and the read-only copy is removed at the end of the run, including when you cancel it.
+
+**Unchanged:** everything the review does. Its instructions are the same as 2.31.0, apart from the version number.
+
 ### 2.31.0 — 2026-12-21
 
 **Added**
 - The review now reads more than the diff. With a local clone it reads whole files and searches for callers. Without one, it fetches the full changed files and searches for callers through GitHub (or Azure DevOps Code Search, when the organization has it), and says when it could not.
-- Every finding now carries a proof that is never posted: the input or sequence that causes the failure, the lines read, and what was checked that could have made the code right. The `html` and `artifact` pages show it under the comment. A finding without one is dropped.
-- More passes by default: the main pass, a separate security and supply-chain pass (secrets, injection, access control, crypto, dependencies, CI workflows, containers, infrastructure code, code that calls an AI model), then three re-attack rounds. Each round is a fresh reader with its own lens (breaker, caller and contract, maintainer, then operator and attacker if you ask for more) that tries to break every finding from the code and drops what it can't reproduce, then looks for what matters and was missed. `reattack=<0-5>` sets the number of rounds.
+- In the default mode, every finding now carries a proof that is never posted: the input or sequence that causes the failure, the lines read, and what was checked that could have made the code right. The `html` and `artifact` pages show it under the comment. A finding without one is dropped.
+- More passes by default: the main pass, a separate security and supply-chain pass (secrets, injection, access control, crypto, dependencies, CI workflows, containers, infrastructure code, code that calls an AI model), then three re-attack rounds. Each round has its own lens, and with Claude Code agents each is a fresh reader (without agents the main session does the rounds itself, which is less independent) (breaker, caller and contract, maintainer, then operator and attacker if you ask for more) that tries to break every finding from the code and drops what it can't reproduce, then looks for what matters and was missed. `reattack=<0-5>` sets the number of rounds.
 - More Clean Code recommendations (names, functions, conditions, magic values, comments, dead code, coupling, error handling, tests), beside SOLID, DRY and YAGNI, each with a named cost and no cap.
 - Rules for C#, Ruby, PHP, Rust, C and C++, SQL, shell, Dockerfile, Terraform, CI workflows, and build and dependency files.
 - The reviews run on `fable` by default when the Agent tool is available (use `model=` to pick another, or `model=session` for this chat's model).
-- A read-only copy of the repo is now the default. The review looks for your clone (`clone=<path>`, the current folder, its neighbours). When it finds none, it fetches just the PR's commits into a folder inside the run folder, with your saved sign-in (never printed, never written to a file), reads whole files and every caller from it, and deletes it at the end. Nothing from the repo is checked out or run. `noclone` turns it off.
+- A read-only copy of the repo is now the default. The review looks for your clone (`clone=<path>`, the current folder, its neighbours). When it finds none, it fetches just the PR's commits into a folder inside the run folder, with your saved sign-in (never printed, never written to a file), reads whole files and finds the callers by name from it, and removes it at the end of the run, including when you cancel it. Nothing from the repo is checked out or run. `noclone` turns it off.
 - `quick` reviews the way 2.30.0 did: the diff only, one pass, and the old limits.
 
 **Changed**

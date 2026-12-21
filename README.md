@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <sub>Latest version <strong>2.31.0</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
+  <sub>Latest version <strong>2.31.1</strong> · package <code>adversary.skill</code> · command <code>/adversary</code> · free and open source</sub>
 </p>
 
 <p align="center">
@@ -249,7 +249,7 @@ Options go after the first `;` and combine freely.
 
 | Command | What it does |
 |---|---|
-| `/adversary 38842` | Review one PR with the latest version (2.31.0). |
+| `/adversary 38842` | Review one PR with the latest version (2.31.1). |
 | `/adversary 38842 ; html` | Latest, plus a web-page preview with each comment next to the code it points at. |
 | `/adversary 38842 ; artifact` | Latest, plus a read-only Claude artifact of the review: the same content and animations as `html`, in the AdversaryPR look, light or dark. It starts private; you decide on claude.ai who can open it. It holds the review's code, so share it with care. After you approve, you can also post one summary comment with its link. |
 | `/adversary 38842 ; coverage=off` | Latest, without the test-coverage estimate. (`coverage=path/to/lcov.info` uses your own report.) |
@@ -326,7 +326,8 @@ AI makes PR's arrive faster than people can read them. Here's how AdversaryPR he
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.31.0** | 2026-12-21 | Reads whole files and callers when it can reach your repo, not just the diff. Every comment carries a proof in the default mode, checked by a security pass and re-attack rounds. No caps, more languages. `quick` is the old short review |
+| **2.31.1** | 2026-12-21 | Wording and usage-count fixes for 2.31.0: `model=session` is counted as the default model, and the notes say proofs are for the default mode |
+| 2.31.0 | 2026-12-21 | Reads whole files and callers when it can reach your repo, not just the diff. Every comment carries a proof in the default mode, checked by a security pass and re-attack rounds. No caps, more languages. `quick` is the old short review |
 | 2.30.0 | 2026-12-13 | The question about posting the artifact link now warns that anyone with the link sees the review's code and findings, and that a link on a public repo's PR makes that code public; the package now includes the LICENSE, NOTICE and TRADEMARKS.md files |
 | 2.29.0 | 2026-12-10 | The artifact gets a light and a dark mode, and an optional summary comment with its link |
 | 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review (`artifact`), with the same content and animations as the HTML page |
