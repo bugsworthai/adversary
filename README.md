@@ -56,8 +56,8 @@ AdversaryPR helps you keep up with the velocity of AI-written PR's. It gives you
 
 AdversaryPR is a careful reviewer for both sides of the code, on the author's side as well as yours.
 
-- **It checks every change.** It asks "what if" about empty input, error paths, retries, concurrency, partial failure, upgrade and rollback. It compares the title, description, names, comments and passing tests with what the code does. It reads whole files and the callers (from a read-only copy of your repo when it can make one), and it looks for what the diff is missing.
-- **Every comment has a proof.** A comment has to name a failure or a cost, and a proof sits behind it (the input that breaks, the lines read, what was checked that could have made the code right). The proof shows in the preview and is never posted. A concern it can't prove, or that doesn't matter, is dropped, and every dropped one is listed with its reason.
+- **It checks every change.** It asks "what if" about empty input, error paths, retries, concurrency, partial failure, upgrade and rollback. It compares the title, description, names, comments and passing tests with what the code does. It reads whole files and the callers (from a copy of your repo that it only reads, when it can make one), and it looks for what the diff is missing.
+- **Every comment has a proof (in the default mode).** A comment has to name a failure or a cost, and a proof sits behind it (the input that breaks, the lines read, what was checked that could have made the code right). The proof shows in the preview and is never posted. A concern it can't prove, or that doesn't matter, is dropped, and every dropped one is listed with its reason.
 - **A clear reason and a fix in every comment.** Each comment sits on the exact line, gets to the point in plain words, asks the author a short question when it helps, names the failure scenario or cost, and shows one recommended fix as a code snippet.
 - **Several PR's at once.** In Claude Code each PR gets its own background review agent, all running at the same time, and you approve from one combined preview.
 - **Your languages and your repo's conventions.** Swift, Kotlin, Java, Python, Go and TypeScript, with design checks for SOLID (SRP in depth), DRY, YAGNI and an anti-pattern catalog. It also reads `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` and Copilot instruction files from the PR's repo.
@@ -95,17 +95,17 @@ Every comment has the same shape:
 
 It is fair to both sides: it considers the author's side before it comments, and looks again if you disagree.
 
-## A harder look, with proof for every comment
+## More passes, with proof for every comment
 
-New in 2.31.0. Reviewing as if the code has flaws you haven't found yet means more than one read:
+New in 2.31.0. A careful review takes more than one read:
 
-- **Several passes.** The main pass, a separate security and supply-chain pass (secrets, injection, access control, crypto, dependencies, CI workflows, containers, infrastructure code, code that calls an AI model), then three re-attack rounds. Each round is a fresh reader with its own lens: **Breaker** (how the change fails), **Caller and contract** (what the removed lines guaranteed, and every caller), then **Maintainer** (clean code, SOLID, DRY and YAGNI, with a named cost). `reattack=4` and `5` add an **Operator** lens (rollouts, migrations, timeouts) and an **Attacker** lens.
-- **More than the diff.** It uses your clone when it finds one (`clone=<path>`, the current folder, its neighbours). Otherwise it fetches just the PR's commits into a folder in the run folder, with your saved sign-in, reads whole files and every caller from it, and deletes it at the end. Nothing is checked out or run, and the review agents never get your token. `noclone` turns it off. If it can't, it carries on from the diff and says why.
-- **A proof for every comment, and a reason for every drop.** The preview shows each proof, and a table of what was considered and dropped, where, by which pass, and why.
+- **Several passes.** The main pass, a separate security and supply-chain pass (secrets, injection, access control, crypto, dependencies, CI workflows, containers, infrastructure code, code that calls an AI model), then three re-attack rounds. Each round has its own lens, and with Claude Code agents each round is a fresh reader (without agents the main session does the rounds itself, which is less independent): **Breaker** (how the change fails), **Caller and contract** (what the removed lines guaranteed, and the callers it finds by name), then **Maintainer** (clean code, SOLID, DRY and YAGNI, with a named cost). `reattack=4` and `5` add an **Operator** lens (rollouts, migrations, timeouts) and an **Attacker** lens.
+- **More than the diff.** It uses your clone when it finds one (`clone=<path>`, the current folder, its neighbours). Otherwise it fetches just the PR's commits into a folder in the run folder, with your saved sign-in, reads whole files and finds the callers by name from it, and deletes it at the end. Nothing is checked out or run, and the review agents never get your token. `noclone` turns it off. If it can't, it carries on from the diff and says why.
+- **A proof for every comment, and a reason for every drop** (in the default mode; `quick` has neither). The preview shows each proof, and a table of what was considered and dropped, where, by which pass, and why.
 - **More Clean Code recommendations**, beside SOLID, DRY and YAGNI, each with a named cost, and no cap on how many. Rules for C#, Ruby, PHP, Rust, C and C++, SQL, shell, Dockerfile, Terraform, CI workflows, and build and dependency files, on top of Swift, Kotlin, Java, Python, Go and TypeScript.
 - **Reviews run on `fable` by default** when you use Claude Code with agents. `model=` picks another, `model=session` uses the chat's model, and `quick` gives back the shorter 2.30.0 review.
 
-It costs more: more passes and a stronger default model mean a longer run and more model use. The read-only copy has only been tested against a local repo so far. Open the [sample page](https://adversarypr.com/sample) to see the proof and the dropped list on a made-up PR.
+It costs more: more passes and the default model `fable` mean a longer run and more model use. The read-only copy has only been tested against a local repo so far. Open the [sample page](https://adversarypr.com/sample) to see the proof and the dropped list on a made-up PR.
 
 ## Fix it in one click on GitHub
 
@@ -286,7 +286,7 @@ The `html` preview loads nothing from the network and can't post. On GitHub the 
 
 - **Your token stays home.** All Azure DevOps and GitHub calls happen up front, in your session. The skill never hands your token to the review agents, and they are told not to call either service. On GitHub it can use your `gh` CLI login, so there may be no token handling at all.
 - **Several organizations?** Save one Azure DevOps token per organization, project or repo in `~/.ado-pr-review-creds.json` (owner-only), and each PR uses the right one. Add one with a hidden prompt, so the token never shows in the chat: `! python3 ~/.claude/skills/adversary/versions/2.15.0/scripts/creds.py add --org Contoso`. With several `gh` accounts, map an owner to one with `creds.py github-map --owner acme --gh-user alice`.
-- **The read-only copy stays local and short-lived.** When it makes one, it fetches only the PR's commits (no checkout, no hooks, no code run, no submodules) into the run folder, from github.com or Azure DevOps over https only, with your saved sign-in handed to git for that one process and never written to a file. It is deleted at the end of the run. `noclone` skips it.
+- **The read-only copy stays local and short-lived.** When it makes one, it fetches only the PR's commits (no checkout, no hooks, no code run, no submodules) into the run folder, from github.com or Azure DevOps over https only, with your saved sign-in handed to git for that one process and never written to a file. It is removed at the end of the run, including when you cancel it. `noclone` skips it. The skill never changes your own clone's files, but when it uses your clone it runs `git fetch` there, which updates its remote branches. Making the copy runs in your session: git gets your sign-in for that one process, and the review agents never do.
 - **Nothing posts until you approve it.** You pick the comments. `dry run` posts nothing.
 
 **Usage counts are opt-in.** Anonymous usage counts are off until you say yes. The skill asks once. If you agree, it builds its count from only these fields and nothing else: schema, event, skill version, dry run, html, model and whether you pinned a version. No code, no PR content, no repo or org names, no token. In practice the count is one daily counter, named from the date, version, model and three yes-or-no options. Turn it off any time: `telemetry.py set off`, `ADVERSARY_TELEMETRY=0` or `DO_NOT_TRACK=1`. Full details are on the [privacy page](https://adversarypr.com/privacy). The counts go to a daily counter hosted on Google Firebase, so Google's servers see the connection like any website. The website also keeps a daily count of clicks on its download buttons, with no cookies and no IDs, and it stays off if your browser sends Do Not Track.
@@ -326,7 +326,7 @@ AI makes PR's arrive faster than people can read them. Here's how AdversaryPR he
 
 | Version | Released | Highlights |
 |---|---|---|
-| **2.31.0** | 2026-12-21 | Reads whole files and callers, not just the diff. Every comment carries a proof, checked by a security pass and re-attack rounds. No caps, more languages. `quick` is the old short review |
+| **2.31.0** | 2026-12-21 | Reads whole files and callers when it can reach your repo, not just the diff. Every comment carries a proof in the default mode, checked by a security pass and re-attack rounds. No caps, more languages. `quick` is the old short review |
 | 2.30.0 | 2026-12-13 | The question about posting the artifact link now warns that anyone with the link sees the review's code and findings, and that a link on a public repo's PR makes that code public; the package now includes the LICENSE, NOTICE and TRADEMARKS.md files |
 | 2.29.0 | 2026-12-10 | The artifact gets a light and a dark mode, and an optional summary comment with its link |
 | 2.28.0 | 2026-12-10 | A read-only Claude artifact of the review (`artifact`), with the same content and animations as the HTML page |
